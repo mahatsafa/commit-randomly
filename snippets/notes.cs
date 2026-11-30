@@ -16,3 +16,5 @@
 // Console.WriteLine("wip");
 // csharp notes - 2026-11-17 08:41:23
 // Console.WriteLine("wip");
+// csharp notes - 2026-11-30 16:59:49
+// Console.WriteLine("wip");
