@@ -4,3 +4,5 @@
 ' Console.WriteLine("wip")
 ' visualbasic notes - 2026-11-27 08:36:47
 ' Console.WriteLine("wip")
+' visualbasic notes - 2026-11-30 17:51:30
+' Console.WriteLine("wip")
