@@ -10,3 +10,5 @@
 ; (println "practice")
 ; clojure notes - 2026-11-26 18:41:44
 ; (println "practice")
+; clojure notes - 2026-11-30 13:26:45
+; (println "practice")
