@@ -8,3 +8,5 @@
 -- entity practice is end;
 -- vhdl notes - 2026-11-17 08:56:10
 -- entity practice is end;
+-- vhdl notes - 2026-11-30 10:12:08
+-- entity practice is end;
