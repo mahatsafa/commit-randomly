@@ -8,6 +8,7 @@ namespace BookkeepingTool
     public class Ledger
     {
         private readonly List<Transaction> _transactions;
+        private readonly List<Treasure> _treasures;
         private static readonly string FilePath = Path.Combine(AppContext.BaseDirectory, "ledger.json");
 
         public Ledger()
@@ -28,12 +29,19 @@ namespace BookkeepingTool
             {
                 _transactions = new List<Transaction>();
             }
+
+            _treasures = new List<Treasure>();
+            UpdateTreasureInventory();
         }
 
         public void Add(Transaction transaction)
         {
             _transactions.Add(transaction);
             Save();
+            if (IsTreasureTransaction(transaction))
+            {
+                UpdateTreasureInventory();
+            }
         }
 
         public IEnumerable<Transaction> GetAll() => _transactions;
@@ -46,11 +54,42 @@ namespace BookkeepingTool
             return sum;
         }
 
+        public IEnumerable<Treasure> GetTreasures() => _treasures;
+
         private void Save()
         {
             var options = new JsonSerializerOptions { WriteIndented = true };
             var json = JsonSerializer.Serialize(_transactions, options);
             File.WriteAllText(FilePath, json);
+        }
+
+        private static bool IsTreasureTransaction(Transaction t)
+            => t.Description.StartsWith("Treasure:", StringComparison.InvariantCultureIgnoreCase);
+
+        private void UpdateTreasureInventory()
+        {
+            _treasures.Clear();
+            var dict = new Dictionary<string, Treasure>(StringComparer.InvariantCultureIgnoreCase);
+            foreach (var t in _transactions)
+            {
+                if (IsTreasureTransaction(t))
+                {
+                    // Format: "Treasure:Gold Nugget" or "Treasure:Diamond"
+                    var name = t.Description.Substring("Treasure:".Length).Trim();
+                    if (string.IsNullOrEmpty(name))
+                        continue;
+
+                    if (!dict.TryGetValue(name, out var treasure))
+                    {
+                        treasure = new Treasure(name, 0, 0);
+                        dict[name] = treasure;
+                    }
+                    // Each transaction = 1 unit
+                    treasure.Quantity += 1;
+                    treasure.Value += t.Amount;
+                }
+            }
+            _treasures.AddRange(dict.Values);
         }
     }
 
@@ -60,8 +99,11 @@ namespace BookkeepingTool
         {
             var ledger = new Ledger();
 
-            // Add a new transaction; this will be persisted to ledger.json
-            ledger.Add(new Transaction(DateTime.Now, "Persisted entry", 150.00m));
+            // Add a normal transaction
+            ledger.Add(new Transaction(DateTime.Now, "Consulting fee", 300.00m));
+
+            // Add a treasure transaction
+            ledger.Add(new Transaction(DateTime.Now, "Treasure:Gold Nugget", 1200.00m));
 
             Console.WriteLine("All transactions:");
             foreach (var t in ledger.GetAll())
@@ -70,6 +112,13 @@ namespace BookkeepingTool
             }
 
             Console.WriteLine($"Current balance: {ledger.GetBalance():C}");
+            Console.WriteLine();
+
+            Console.WriteLine("Secret treasure inventory:");
+            foreach (var treasure in ledger.GetTreasures())
+            {
+                Console.WriteLine($"- {treasure.Name}: {treasure.Quantity} pcs, total value {treasure.Value:C}");
+            }
         }
     }
 }
