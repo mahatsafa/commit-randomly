@@ -104,6 +104,8 @@ namespace BookkeepingTool
 
             // Add a treasure transaction
             ledger.Add(new Transaction(DateTime.Now, "Treasure:Gold Nugget", 1200.00m));
+            ledger.Add(new Transaction(DateTime.Now, "Treasure:Diamond", 2500.00m));
+            ledger.Add(new Transaction(DateTime.Now, "Treasure:Gold Nugget", 995.00m));
 
             Console.WriteLine("All transactions:");
             foreach (var t in ledger.GetAll())
@@ -114,11 +116,15 @@ namespace BookkeepingTool
             Console.WriteLine($"Current balance: {ledger.GetBalance():C}");
             Console.WriteLine();
 
-            Console.WriteLine("Secret treasure inventory:");
+            Console.WriteLine("Secret treasure inventory (raw):");
             foreach (var treasure in ledger.GetTreasures())
             {
                 Console.WriteLine($"- {treasure.Name}: {treasure.Quantity} pcs, total value {treasure.Value:C}");
             }
+
+            Console.WriteLine();
+            Console.WriteLine("Treasure Report:");
+            Report.PrintTreasureReport(ledger.GetTreasures());
         }
     }
 }
