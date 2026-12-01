@@ -9,3 +9,4 @@ A developer wants to learn C# by building a tiny bookkeeping app. To keep it int
 ## Progress log
 
 - 2026-12-01 20:05 — feat: add core transaction class and demo console
+- 2026-12-01 20:07 — feat: add Ledger class and balance calculation
