@@ -14,3 +14,5 @@
 # println("practice")
 # julia notes - 2026-11-22 11:01:25
 # println("practice")
+# julia notes - 2026-12-01 11:47:29
+# println("practice")
