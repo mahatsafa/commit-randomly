@@ -11,3 +11,4 @@ This project creates a procedural generator in Julia that outputs visual pattern
 - 2026-12-01 22:23 — feat: initial haiku grid generator with simple ASCII pattern display
 - 2026-12-02 09:29 — feat: randomize haiku grid patterns while preserving 5-7-5 layout
 - 2026-12-02 12:41 — feat: add pattern export to text file in output directory
+- 2026-12-02 13:00 — feat: add hidden phrase seeding for repeatable haiku patterns
