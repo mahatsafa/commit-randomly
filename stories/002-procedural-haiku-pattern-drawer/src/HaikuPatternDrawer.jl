@@ -1,8 +1,9 @@
 module HaikuPatternDrawer
 
-export generate_haiku_grid, display_haiku_grid
+export generate_haiku_grid, display_haiku_grid, export_haiku_grid
 
 using Random
+using Dates
 
 """
     generate_haiku_grid()
@@ -38,6 +39,35 @@ function display_haiku_grid(grid)
         print(" "^pad)
         println(join(row, " "))
     end
+end
+
+"""
+    export_haiku_grid(grid; dir="output")
+
+Exports the haiku grid as a plain text file in the specified output directory.
+Returns the filepath.
+"""
+function export_haiku_grid(grid; dir="output")
+    # Ensure output directory exists
+    if !isdir(dir)
+        mkpath(dir)
+    end
+    # Prepare the pattern as strings, centered
+    maxlen = maximum(length.(grid))
+    lines = String[]
+    for row in grid
+        pad = div(maxlen - length(row), 2)
+        push!(lines, " "^pad * join(row, " "))
+    end
+    # Filename includes timestamp for uniqueness
+    timestamp = Dates.format(now(), "yyyymmdd_HHMMSS")
+    filename = joinpath(dir, "haiku_pattern_$timestamp.txt")
+    open(filename, "w") do io
+        for line in lines
+            println(io, line)
+        end
+    end
+    return filename
 end
 
 end # module
