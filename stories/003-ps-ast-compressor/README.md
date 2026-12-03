@@ -9,3 +9,4 @@ Standard byte-level compression algorithms ignore script structure and syntax pa
 ## Progress log
 
 - 2026-12-02 18:19 — feat: add AST tokenization and dictionary generation logic
+- 2026-12-02 22:04 — feat: implement AST token dictionary encoding and decoding core logic
