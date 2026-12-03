@@ -2,3 +2,4 @@
 
 - [Bookkeeping Journal with a Twist](001-bookkeeping-journal-twist/) — C#, finished 2026-12-01
 - [Procedural Haiku Pattern Drawer](002-procedural-haiku-pattern-drawer/) — Julia, finished 2026-12-02
+- [PowerShell AST Dictionary Compressor](003-ps-ast-compressor/) — PowerShell, finished 2026-12-03
