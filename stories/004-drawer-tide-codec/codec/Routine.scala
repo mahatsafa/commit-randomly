@@ -18,6 +18,11 @@ final case class Routine(openings: List[Opening]) {
 
   def namesInOrder: List[String] = openings.map(_.drawer.name)
 
+  def checklist: String =
+    namesInOrder.zipWithIndex
+      .map { case (name, index) => s"${index + 1}. $name" }
+      .mkString("\n")
+
   def append(opening: Opening): Routine =
     copy(openings = openings :+ opening)
 
