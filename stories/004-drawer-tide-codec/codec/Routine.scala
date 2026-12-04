@@ -28,6 +28,10 @@ final case class Routine(openings: List[Opening]) {
 
   def append(drawer: Drawer): Routine =
     append(Opening(drawer))
+
+  /** Compute the tide-mark encoding for this routine. */
+  def tideCode: TideCode =
+    TideCode.encode(this)
 }
 
 object Routine {

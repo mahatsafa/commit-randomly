@@ -10,6 +10,10 @@ object TideApp {
   )
 
   def main(args: Array[String]): Unit = {
+    println("Checklist:")
     println(morning.checklist)
+    println()
+    val tide = morning.tideCode
+    println(tide.summary)
   }
 }

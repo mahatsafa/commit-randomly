@@ -10,3 +10,4 @@ In a one-room shed workshop, the same three drawers open in nearly the same orde
 
 - 2026-12-03 17:48 — feat: add drawer names and an ordered opening list
 - 2026-12-03 21:02 — feat: seed the morning routine and print a checklist
+- 2026-12-04 08:57 — feat: encode routines as tide-mark strings using drawer mapping
