@@ -5,6 +5,7 @@ object TideApp {
     Drawer("pegs"),
     Drawer("glue"),
     Drawer("pegs"),
+    Drawer("glue"),
     Drawer("varnish"),
     Drawer("glue")
   )
