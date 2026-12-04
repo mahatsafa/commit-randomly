@@ -10,6 +10,17 @@ final case class TideCode(
   /** Run-length encoded representation for backward compatibility. */
   def rle: String = compressed
 
+  /** Decodes the compressed tide-code string back into a Routine. */
+  def decode: Routine = {
+    val reverseMarks: Map[Char, Drawer] = marks.map(_.swap)
+    val expandedRle = TideCode.runLengthDecode(compressed)
+    val rawMarks = TideCode.expandHabits(expandedRle, habits)
+    val drawers = rawMarks.toList.map { ch =>
+      reverseMarks.getOrElse(ch, throw new IllegalArgumentException(s"Unknown tide-mark character: '$ch'"))
+    }
+    Routine.of(drawers: _*)
+  }
+
   /** Human-readable explanation of mapping, habit tokens, and code. */
   def summary: String = {
     val mappingStr = marks.toList
@@ -57,6 +68,37 @@ object TideCode {
     val compressed: String = runLengthEncode(habitCode)
 
     TideCode(marks, rawCode, habits, compressed)
+  }
+
+  /** Expand run-length encoded marks back into a string with habit tokens. */
+  private[drawertide] def runLengthDecode(s: String): String = {
+    if (s.isEmpty) return ""
+    val sb = new StringBuilder
+    var i = 0
+    while (i < s.length) {
+      val ch = s.charAt(i)
+      i += 1
+      var countStr = ""
+      while (i < s.length && s.charAt(i).isDigit) {
+        countStr += s.charAt(i)
+        i += 1
+      }
+      val count = if (countStr.isEmpty) 1 else countStr.toInt
+      for (_ <- 0 until count) {
+        sb.append(ch)
+      }
+    }
+    sb.result()
+  }
+
+  /** Replace habit tokens with their expanded mark pairs. */
+  private[drawertide] def expandHabits(s: String, habits: Map[Char, String]): String = {
+    var current = s
+    val orderedTokens = HabitTokens.reverse.filter(habits.contains)
+    for (tok <- orderedTokens) {
+      current = current.replace(tok.toString, habits(tok))
+    }
+    current
   }
 
   /** Identify up to two most common adjacent pairs and replace them with habit tokens. */

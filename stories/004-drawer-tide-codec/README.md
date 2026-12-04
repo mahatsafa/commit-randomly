@@ -13,3 +13,4 @@ In a one-room shed workshop, the same three drawers open in nearly the same orde
 - 2026-12-04 08:57 — feat: encode routines as tide-mark strings using drawer mapping
 - 2026-12-04 11:41 — feat: run-length encode tide-mark string for fewer repeated marks
 - 2026-12-04 16:41 — feat: substitute common tide-mark pairs with habit tokens
+- 2026-12-04 20:22 — feat: decode habit tokens and report routine mismatches
