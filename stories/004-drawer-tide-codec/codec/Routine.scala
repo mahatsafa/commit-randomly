@@ -1,5 +1,13 @@
 package drawertide
 
+final case class Mismatch(index: Int, expected: Option[Drawer], actual: Option[Drawer]) {
+  def summary: String = {
+    val expStr = expected.map(_.name).getOrElse("<end of routine>")
+    val actStr = actual.map(_.name).getOrElse("<end of routine>")
+    s"Mismatch at step ${index + 1}: expected '$expStr', got '$actStr'"
+  }
+}
+
 final case class Drawer private (name: String)
 
 object Drawer {
@@ -28,6 +36,23 @@ final case class Routine(openings: List[Opening]) {
 
   def append(drawer: Drawer): Routine =
     append(Opening(drawer))
+
+  /** Compute the tide-mark encoding for this routine. */
+  def tideCode: TideCode =
+    TideCode.encode(this)
+
+  /** Finds the first mismatch between this routine (expected) and another routine (actual). */
+  def firstMismatch(actual: Routine): Option[Mismatch] = {
+    val maxLen = math.max(openings.length, actual.openings.length)
+    for (i <- 0 until maxLen) {
+      val expOpt = openings.lift(i).map(_.drawer)
+      val actOpt = actual.openings.lift(i).map(_.drawer)
+      if (expOpt != actOpt) {
+        return Some(Mismatch(i, expOpt, actOpt))
+      }
+    }
+    None
+  }
 }
 
 object Routine {
