@@ -2,8 +2,9 @@ package drawertide
 
 /** Represents a compact string encoding of a routine, with mark mapping. */
 final case class TideCode(
-  marks: Map[Drawer, Char], // mapping from drawer to its mark
-  code: String              // the sequence of marks
+  marks: Map[Drawer, Char],       // mapping from drawer to its mark
+  code: String,                   // original sequence of marks
+  rle: String                     // run-length encoded code
 ) {
   /** Human-readable explanation of mapping and code. */
   def summary: String = {
@@ -12,7 +13,7 @@ final case class TideCode(
       .map { case (drawer, mark) => s"'$mark' = ${drawer.name}" }
       .mkString(", ")
 
-    s"Tide-marks: $code\nMapping: $mappingStr"
+    s"Tide-marks: $code\nCollapsed (RLE): $rle\nMapping: $mappingStr"
   }
 }
 
@@ -24,7 +25,7 @@ object TideCode {
 
   /**
    * Deterministically assigns each unique drawer to a unique tide-mark character,
-   * then encodes the routine as a string of those marks.
+   * then encodes the routine as a string of those marks, and applies run-length encoding.
    */
   def encode(routine: Routine): TideCode = {
     val uniqueDrawers: List[Drawer] =
@@ -39,6 +40,30 @@ object TideCode {
     val code: String =
       routine.openings.map(opening => marks(opening.drawer)).mkString
 
-    TideCode(marks, code)
+    val rle: String = runLengthEncode(code)
+
+    TideCode(marks, code, rle)
+  }
+
+  /** Collapse repeated marks with run-length encoding: "aab" -> "a2b" */
+  private def runLengthEncode(s: String): String = {
+    if (s.isEmpty) return ""
+
+    val sb = new StringBuilder
+    var prev = s.head
+    var count = 1
+
+    for (c <- s.tail) {
+      if (c == prev) count += 1
+      else {
+        sb.append(prev)
+        if (count > 1) sb.append(count)
+        count = 1
+        prev = c
+      }
+    }
+    sb.append(prev)
+    if (count > 1) sb.append(count)
+    sb.result()
   }
 }
