@@ -75,11 +75,21 @@ rand_pick <- function(pool, n = 1) {
   else sample(pool, n)
 }
 
-#' Given a cultural or seasonal pool, pick a random theme and return its name and content
+#' Given a cultural or seasonal pool, pick a random theme or a specified target
 #' @param pool list of named lists (each with $adjectives and $ingredients)
+#' @param target optional character string specifying theme name
 #' @return list with name, adjectives, ingredients
-pick_theme <- function(pool) {
-  theme_name <- sample(names(pool), 1)
+pick_theme <- function(pool, target = NULL) {
+  if (!is.null(target)) {
+    match_idx <- match(tolower(target), tolower(names(pool)))
+    if (is.na(match_idx)) {
+      stop(sprintf("Unknown theme '%s'. Valid options: %s", target, paste(names(pool), collapse = ", ")))
+    }
+    theme_name <- names(pool)[match_idx]
+  } else {
+    theme_name <- sample(names(pool), 1)
+  }
+
   list(
     name = theme_name,
     adjectives = pool[[theme_name]]$adjectives,

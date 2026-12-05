@@ -1,14 +1,19 @@
-# Procedural Café Menu Generator (Step 3: Cultural & Seasonal Twists)
+# Procedural Café Menu Generator (Step 4: Seed & Region/Season Focus)
 
 source("R/utils.R")
 
-#' Generate a quirky café menu with reproducibility and randomized cultural/seasonal twists
+#' Generate a quirky café menu with reproducibility and region/season focus options
 #'
 #' @param n_items Number of menu items to generate
 #' @param seed Optional seed for reproducibility
+#' @param region Optional regional focus (e.g., "Turkish", "Japanese")
+#' @param season Optional seasonal focus (e.g., "Winter", "Spring")
 #' @return A character vector of menu item descriptions
-generate_menu <- function(n_items = 8, seed = NULL) {
+generate_menu <- function(n_items = 8, seed = NULL, region = NULL, season = NULL) {
   if (!is.null(seed)) set.seed(seed)
+
+  if (!is.null(region)) pick_theme(cultural_pool, region)
+  if (!is.null(season)) pick_theme(seasonal_pool, season)
 
   beverage_types <- c(
     "Coffee", "Tea", "Espresso", "Latte", "Mocha", "Cappuccino",
@@ -20,12 +25,19 @@ generate_menu <- function(n_items = 8, seed = NULL) {
     "Nebula", "Rustic", "Noir", "Twilight", "Electric", "Maple", "Sultry"
   )
 
-  # Weights for theme type: 40% cultural, 40% seasonal, 20% plain
   theme_type <- function() {
-    pick <- runif(1)
-    if (pick < 0.4) "cultural"
-    else if (pick < 0.8) "seasonal"
-    else "plain"
+    if (!is.null(region) && !is.null(season)) {
+      if (runif(1) < 0.5) "cultural" else "seasonal"
+    } else if (!is.null(region)) {
+      "cultural"
+    } else if (!is.null(season)) {
+      "seasonal"
+    } else {
+      pick <- runif(1)
+      if (pick < 0.4) "cultural"
+      else if (pick < 0.8) "seasonal"
+      else "plain"
+    }
   }
 
   menu_items <- character(n_items)
@@ -41,10 +53,9 @@ generate_menu <- function(n_items = 8, seed = NULL) {
         sub_pool <- ingredient_pool[[ing_type]]
         twist_desc <- NULL
       } else if (t_type == "cultural") {
-        culture <- pick_theme(cultural_pool)
+        culture <- pick_theme(cultural_pool, region)
         adj <- sample(culture$adjectives, 1)
         core_adj <- paste0(adj, " (", culture$name, ")")
-        # Mix: 50% from theme, 50% from global
         if (runif(1) < 0.5) {
           sub_pool <- unique(c(culture$ingredients, ingredient_pool$spices, ingredient_pool$flavors))
         } else {
@@ -52,16 +63,15 @@ generate_menu <- function(n_items = 8, seed = NULL) {
         }
         twist_desc <- paste0("Inspired by ", culture$name)
       } else {
-        season <- pick_theme(seasonal_pool)
-        adj <- sample(season$adjectives, 1)
-        core_adj <- paste0(adj, " (", season$name, ")")
-        # Prefer season-specific, but can fallback
+        season_info <- pick_theme(seasonal_pool, season)
+        adj <- sample(season_info$adjectives, 1)
+        core_adj <- paste0(adj, " (", season_info$name, ")")
         if (runif(1) < 0.7) {
-          sub_pool <- unique(c(season$ingredients, ingredient_pool$spices, ingredient_pool$flavors))
+          sub_pool <- unique(c(season_info$ingredients, ingredient_pool$spices, ingredient_pool$flavors))
         } else {
-          sub_pool <- unique(c(ingredient_pool$spices, ingredient_pool$flavors, season$ingredients))
+          sub_pool <- unique(c(ingredient_pool$spices, ingredient_pool$flavors, season_info$ingredients))
         }
-        twist_desc <- paste0("Seasonal: ", season$name)
+        twist_desc <- paste0("Seasonal: ", season_info$name)
       }
 
       bev <- sample(beverage_types, 1)
@@ -99,6 +109,15 @@ print_menu <- function(menu_items) {
 
 # Demo when sourced directly:
 if (sys.nframe() == 0) {
+  cat("--- Default Menu (Seed 42) ---\n")
   menu <- generate_menu(seed = 42)
   print_menu(menu)
+
+  cat("\n--- Japanese Focus (Seed 101) ---\n")
+  menu_jp <- generate_menu(n_items = 4, seed = 101, region = "Japanese")
+  print_menu(menu_jp)
+
+  cat("\n--- Winter Focus (Seed 202) ---\n")
+  menu_winter <- generate_menu(n_items = 4, seed = 202, season = "Winter")
+  print_menu(menu_winter)
 }
