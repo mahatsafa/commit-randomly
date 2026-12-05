@@ -1,6 +1,7 @@
-# Procedural Café Menu Generator (Step 4: Seed & Region/Season Focus)
+# Procedural Café Menu Generator
 
 source("R/utils.R")
+source("R/ascii_formatter.R")
 
 #' Generate a quirky café menu with reproducibility and region/season focus options
 #'
@@ -109,15 +110,14 @@ print_menu <- function(menu_items) {
 
 # Demo when sourced directly:
 if (sys.nframe() == 0) {
-  cat("--- Default Menu (Seed 42) ---\n")
-  menu <- generate_menu(seed = 42)
-  print_menu(menu)
-
-  cat("\n--- Japanese Focus (Seed 101) ---\n")
-  menu_jp <- generate_menu(n_items = 4, seed = 101, region = "Japanese")
-  print_menu(menu_jp)
-
-  cat("\n--- Winter Focus (Seed 202) ---\n")
-  menu_winter <- generate_menu(n_items = 4, seed = 202, season = "Winter")
-  print_menu(menu_winter)
+  cat("--- ASCII Formatted Menu Export Demo ---\n\n")
+  menu <- generate_menu(n_items = 6, seed = 42)
+  formatted_output <- format_ascii_menu(
+    menu_items = menu,
+    title = "THE QUIRKY CAFÉ",
+    subtitle = "Artisan & Eccentric Brews",
+    file = "cafe_menu.txt"
+  )
+  cat(formatted_output)
+  cat("\n")
 }
