@@ -20,6 +20,52 @@ ingredient_pool <- list(
   )
 )
 
+cultural_pool <- list(
+  Turkish = list(
+    adjectives = c("Ottoman", "Bazaar", "Sultan's", "Istanbul"),
+    ingredients = c("Cardamom", "Pistachio", "Rose", "Honey", "Clove")
+  ),
+  Nordic = list(
+    adjectives = c("Frost", "Nordic", "Midnight Sun", "Viking"),
+    ingredients = c("Juniper", "Lingonberry", "Sea Buckthorn", "Clove", "Cardamom")
+  ),
+  Japanese = list(
+    adjectives = c("Zen", "Kyoto", "Sakura", "Samurai", "Matcha"),
+    ingredients = c("Matcha", "Sakura", "Yuzu", "Black Sesame", "Kinako")
+  ),
+  French = list(
+    adjectives = c("Parisian", "Café de", "Chic", "Amour"),
+    ingredients = c("Lavender", "Vanilla", "Hazelnut", "Almond", "Cocoa Powder")
+  ),
+  Mexican = list(
+    adjectives = c("Aztec", "Mayan", "Fiesta", "Sol"),
+    ingredients = c("Cinnamon", "Chocolate", "Chili", "Vanilla", "Honey")
+  ),
+  Italian = list(
+    adjectives = c("Roma", "Dolce", "Milano", "Espresso", "Siena"),
+    ingredients = c("Espresso", "Hazelnut", "Almond", "Cinnamon", "Chocolate")
+  )
+)
+
+seasonal_pool <- list(
+  Spring = list(
+    adjectives = c("Bloom", "Fresh", "Vernal"),
+    ingredients = c("Lavender", "Mint", "Sakura", "Orange Zest", "Elderflower")
+  ),
+  Summer = list(
+    adjectives = c("Iced", "Sunny", "Citrus"),
+    ingredients = c("Mint", "Yuzu", "Coconut", "Lime", "Berries")
+  ),
+  Autumn = list(
+    adjectives = c("Harvest", "Maple", "Spiced"),
+    ingredients = c("Maple", "Nutmeg", "Pumpkin", "Apple", "Cinnamon")
+  ),
+  Winter = list(
+    adjectives = c("Frosted", "Winter", "Noel"),
+    ingredients = c("Ginger", "Peppermint", "Clove", "Chocolate", "Cranberry")
+  )
+)
+
 #' Select n unique random elements from a character vector
 #' Falls back to sampling with replacement if more requested than available.
 #' @param pool character vector
@@ -27,6 +73,18 @@ ingredient_pool <- list(
 rand_pick <- function(pool, n = 1) {
   if (length(pool) < n) sample(pool, n, replace = TRUE)
   else sample(pool, n)
+}
+
+#' Given a cultural or seasonal pool, pick a random theme and return its name and content
+#' @param pool list of named lists (each with $adjectives and $ingredients)
+#' @return list with name, adjectives, ingredients
+pick_theme <- function(pool) {
+  theme_name <- sample(names(pool), 1)
+  list(
+    name = theme_name,
+    adjectives = pool[[theme_name]]$adjectives,
+    ingredients = pool[[theme_name]]$ingredients
+  )
 }
 
 NULL
