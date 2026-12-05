@@ -4,3 +4,4 @@
 - [Procedural Haiku Pattern Drawer](002-procedural-haiku-pattern-drawer/) — Julia, finished 2026-12-02
 - [PowerShell AST Dictionary Compressor](003-ps-ast-compressor/) — PowerShell, finished 2026-12-03
 - [Drawer Tide Codec](004-drawer-tide-codec/) — Scala, finished 2026-12-04
+- [Procedural Café Menu Generator](005-procedural-cafe-menu-generator/) — R, finished 2026-12-05
