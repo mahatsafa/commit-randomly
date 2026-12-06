@@ -9,8 +9,19 @@ section .bss
     output_buffer_size equ 8192
     output_buffer resb output_buffer_size
 
+section .data
+    arz_magic db 'ARZ0', 1   ; "ARZ0" + version 1 (5 bytes)
+    arz_magic_len equ $ - arz_magic
+
 section .text
 _start:
+    ; Write ARZ header at beginning of stream
+    mov rax, 1          ; sys_write
+    mov rdi, 1          ; stdout
+    mov rsi, arz_magic
+    mov rdx, arz_magic_len
+    syscall
+
 .read_loop:
     mov rax, 0          ; sys_read
     mov rdi, 0          ; stdin

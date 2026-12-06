@@ -7,6 +7,7 @@ global rle_encode
 ;   out: rax = output bytes written
 ; Minimal RLE: [count:1][char:1] for runs (count 1..255)
 ; Only printable chars (0x20-0x7e) are encoded - others are copied as singletons.
+; Will not overrun output buffer. Returns 0 if not enough space.
 
 section .text
 rle_encode:
@@ -51,6 +52,11 @@ rle_encode:
     ja .emit_single
 
     ; emit run [count][char]
+    mov rcx, rax
+    add rcx, 2
+    cmp rcx, r11
+    ja .overflow        ; would exceed output buffer
+
     mov [r10 + rax], r13b
     inc rax
     mov [r10 + rax], r12b
@@ -60,10 +66,17 @@ rle_encode:
 .emit_single:
     ; emit single bytes (not encoded)
     mov rcx, r13
+    mov r15, 0
 .emit_single_loop:
+    mov rdx, rax
+    inc rdx
+    cmp rdx, r11
+    ja .overflow
     mov [r10 + rax], r12b
     inc rax
-    loop .emit_single_loop
+    inc r15
+    cmp r15, rcx
+    jne .emit_single_loop
 
 .run_reset:
     mov r12b, bl
@@ -83,6 +96,11 @@ rle_encode:
     cmp dl, 0x7e
     ja .emit_last_single
 
+    mov rcx, rax
+    add rcx, 2
+    cmp rcx, r11
+    ja .overflow
+
     mov [r10 + rax], r13b
     inc rax
     mov [r10 + rax], r12b
@@ -91,12 +109,26 @@ rle_encode:
 
 .emit_last_single:
     mov rcx, r13
+    mov r15, 0
 .emit_last_single_loop:
+    mov rdx, rax
+    inc rdx
+    cmp rdx, r11
+    ja .overflow
     mov [r10 + rax], r12b
     inc rax
-    loop .emit_last_single_loop
+    inc r15
+    cmp r15, rcx
+    jne .emit_last_single_loop
 
 .done:
+    mov rsp, rbp
+    pop rbp
+    ret
+
+.overflow:
+    ; output buffer overflow: return 0
+    xor rax, rax
     mov rsp, rbp
     pop rbp
     ret

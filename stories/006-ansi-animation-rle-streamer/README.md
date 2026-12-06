@@ -10,3 +10,4 @@ Standard run-length encoding performs poorly on terminal graphics because ANSI e
 
 - 2026-12-05 22:55 — feat: initialize assembly entry point and buffer streamer
 - 2026-12-06 08:03 — feat: add core RLE byte repetition scan loop in encoder.asm
+- 2026-12-06 08:10 — feat: add ARZ header output and output buffer size checks
