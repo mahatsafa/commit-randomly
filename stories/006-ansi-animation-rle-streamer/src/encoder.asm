@@ -51,33 +51,95 @@ rle_encode:
     cmp dl, 0x7e
     ja .flush_single
 
-    ; emit RLE run [count][char]
-    mov r15, rax    ; save ansi_len
-    mov rcx, rax
-    add rcx, 2
-    cmp rcx, r11
-    ja .overflow
+    ; emit RLE run [len][char], len = 1..127, char printable
+    cmp r13, 127
+    jbe .emit_rle_before_ansi
+    mov rcx, r13
 
-    mov [r10 + rax - r15], r13b ; may overlap with ansi, but we always flush before writing ansi
-    mov [r10 + rax - r15 + 1], r14b
-    add rax, 2
-    jmp .emit_ansi2
+.split_rle_before_ansi:
+    cmp rcx, 0
+    je .emit_ansi
+    mov rdx, rcx
+    cmp rdx, 127
+    jbe .emit_rle_chunk
+    mov dl, 127
+    mov [r10 + rax], dl
+    inc rax
+    mov [r10 + rax], r14b
+    inc rax
+    sub rcx, 127
+    jmp .split_rle_before_ansi
+.emit_rle_chunk:
+    mov [r10 + rax], dl
+    inc rax
+    mov [r10 + rax], r14b
+    inc rax
+    mov rcx, 0
+    jmp .emit_ansi
+
+.emit_rle_before_ansi:
+    mov [r10 + rax], r13b
+    inc rax
+    mov [r10 + rax], r14b
+    inc rax
+    jmp .emit_ansi
 
 .flush_single:
     mov r15, 0
 .flush_loop:
     cmp r15, r13
-    je .emit_ansi2
-    mov [r10 + rax - r15 + r15], r14b
+    je .emit_ansi
+    mov [r10 + rax], r14b
+    inc rax
     inc r15
     jmp .flush_loop
 
-.emit_ansi2:
-    add r12, rax    ; advance input idx by ansi_len just written
+.emit_ansi:
+    ; Write ANSI block: [0x80 | len][ansi-bytes...]
+    ; rax = ansi_len, rdi = outptr (after current rax), rcx=output left
+    mov r15, rax        ; ansi_len from call
+    cmp r15, 127
+    ja .ansi_too_long   ; (should never happen with these escapes)
+
+    ; Need 1 (header) + ansi_len space
+    mov rdx, rax
+    add rdx, 1
+    add rdx, rax        ; rdx = rax*2+1, but should be rax+1
+    mov rdx, r15
+    add rdx, 1          ; rdx = ansi_len + 1
+    mov rcx, rax
+    add rcx, rdx
+    cmp rcx, r11
+    ja .overflow
+
+    ; Write header
+    mov r8b, 0x80
+    or r8b, r15b
+    mov [r10 + rax], r8b
+
+    ; Copy ansi bytes
+    mov rsi, rdi         ; rdi points to where ansi_match_and_emit wrote payload
+    mov rdi, r10
+    add rdi, rax
+    inc rdi              ; after header
+    mov rcx, r15
+    test rcx, rcx
+    jz .post_ansi_emit
+    rep movsb
+
+.post_ansi_emit:
+    add rax, r15
+    inc rax              ; +1 for header
+
+    mov r13, 0
+    mov r14b, 0
+    add r12, r15
+    inc r12              ; skip ESC
     jmp .main_loop
 
-.emit_ansi:
-    add r12, rax
+.ansi_too_long:
+    ; Overflow: skip, treat as literal bytes
+    add r12, r15
     jmp .main_loop
 
 .no_ansi:
@@ -90,21 +152,16 @@ rle_encode:
     jne .emit_run
 
     inc r13
-    cmp r13, 255
+    cmp r13, 127
     jne .next_char
 
-    ; run capped at 255
+    ; run capped at 127 per token
 .emit_run:
     mov dl, r14b
     cmp dl, 0x20
     jb .emit_single
     cmp dl, 0x7e
     ja .emit_single
-
-    mov rcx, rax
-    add rcx, 2
-    cmp rcx, r11
-    ja .overflow
 
     mov [r10 + rax], r13b
     inc rax
@@ -119,10 +176,6 @@ rle_encode:
     mov rcx, r13
     mov r15, 0
 .emit_single_loop:
-    mov rdx, rax
-    inc rdx
-    cmp rdx, r11
-    ja .overflow
     mov [r10 + rax], r14b
     inc rax
     inc r15
@@ -152,11 +205,32 @@ rle_encode:
     cmp dl, 0x7e
     ja .emit_last_single
 
-    mov rcx, rax
-    add rcx, 2
-    cmp rcx, r11
-    ja .overflow
+    cmp r13, 127
+    jbe .emit_last_rle
+    mov rcx, r13
 
+.split_rle_last:
+    cmp rcx, 0
+    je .done
+    mov rdx, rcx
+    cmp rdx, 127
+    jbe .emit_last_rle_chunk
+    mov dl, 127
+    mov [r10 + rax], dl
+    inc rax
+    mov [r10 + rax], r14b
+    inc rax
+    sub rcx, 127
+    jmp .split_rle_last
+.emit_last_rle_chunk:
+    mov [r10 + rax], dl
+    inc rax
+    mov [r10 + rax], r14b
+    inc rax
+    mov rcx, 0
+    jmp .done
+
+.emit_last_rle:
     mov [r10 + rax], r13b
     inc rax
     mov [r10 + rax], r14b
@@ -167,10 +241,6 @@ rle_encode:
     mov rcx, r13
     mov r15, 0
 .emit_last_single_loop:
-    mov rdx, rax
-    inc rdx
-    cmp rdx, r11
-    ja .overflow
     mov [r10 + rax], r14b
     inc rax
     inc r15
