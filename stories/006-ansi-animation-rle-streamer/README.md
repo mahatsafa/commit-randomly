@@ -1,0 +1,12 @@
+# ANSI Animation RLE Streamer
+
+Standard run-length encoding performs poorly on terminal graphics because ANSI escape codes break repeating character runs. This project implements a lightweight x86-64 NASM tool that parses terminal frame dumps, isolates ANSI SGR commands, compresses printable character runs into custom packed bytes, and streams playback directly via Linux system calls.
+
+**Language:** x86-64 Assembly (NASM)
+
+**Run:** make && ./ansi-rle -c < input.ans > output.arz && ./ansi-rle -d < output.arz
+
+## Progress log
+
+- 2026-12-05 22:55 — feat: initialize assembly entry point and buffer streamer
+- 2026-12-06 08:03 — feat: add core RLE byte repetition scan loop in encoder.asm
