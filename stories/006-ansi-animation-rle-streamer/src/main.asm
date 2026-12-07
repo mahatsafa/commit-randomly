@@ -2,6 +2,7 @@ bits 64
 global _start
 
 extern rle_encode
+extern print_telemetry
 
 section .bss
     buffer_size equ 4096
@@ -12,6 +13,8 @@ section .bss
 section .data
     arz_magic db 'ARZ0', 1   ; "ARZ0" + version 1 (5 bytes)
     arz_magic_len equ $ - arz_magic
+    total_raw dq 0
+    total_compressed dq 0
 
 section .text
 _start:
@@ -21,6 +24,8 @@ _start:
     mov rsi, arz_magic
     mov rdx, arz_magic_len
     syscall
+
+    add qword [total_compressed], arz_magic_len
 
 .read_loop:
     mov rax, 0          ; sys_read
@@ -33,6 +38,8 @@ _start:
     jle .done
 
     ; rax = bytes read
+    add qword [total_raw], rax
+
     mov rsi, buffer
     mov rdx, rax
     mov rdi, output_buffer
@@ -40,6 +47,8 @@ _start:
     call rle_encode
 
     ; rax = bytes written (from rle_encode)
+    add qword [total_compressed], rax
+
     mov rdx, rax        ; bytes to write
     mov rax, 1          ; sys_write
     mov rdi, 1          ; stdout
@@ -49,6 +58,10 @@ _start:
     jmp .read_loop
 
 .done:
+    mov rdi, [total_raw]
+    mov rsi, [total_compressed]
+    call print_telemetry
+
     mov rax, 60         ; sys_exit
     mov rdi, 0          ; exit code 0
     syscall
