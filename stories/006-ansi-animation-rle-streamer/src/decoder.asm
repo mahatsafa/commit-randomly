@@ -11,6 +11,10 @@ section .data
     arz_magic db 'ARZ0', 1
     arz_magic_len equ $ - arz_magic
 
+    ; Timespec for nanosleep (100 ms)
+    timespec dq 0                ; tv_sec  (uint64_t)
+    dq 100000000                 ; tv_nsec (uint64_t), 100 ms = 100_000_000 ns
+
 section .text
 
 ; decoder_main: Minimal test entry (ELF), reads ARZ stdin, decodes to stdout
@@ -43,7 +47,7 @@ decoder_main:
     mov rdx, rax        ; bytes read
     mov rdi, outbuf     ; output buffer
     mov rcx, outbufsize
-    call arz_decode
+    call arz_decode_with_frames
 
     ; rax = bytes decoded
     mov rdx, rax
@@ -70,6 +74,77 @@ decoder_main:
 
 failmsg db "ARZ decode: invalid header", 10
 failmsg_len equ $-failmsg
+
+; void arz_decode_with_frames(uint8_t *in, size_t inlen, uint8_t *out, size_t outlen)
+; returns rax = bytes written (may be 0 if frame only triggers delay)
+; Recognizes 0xFF as a frame delimiter and triggers nanosleep between frames.
+; All other bytes dispatched to arz_decode, except frame delimiter is not output.
+
+global arz_decode_with_frames
+arz_decode_with_frames:
+    push rbp
+    mov rbp, rsp
+
+    mov r8, rsi     ; inptr
+    mov r9, rdx     ; inlen
+    mov r10, rdi    ; outptr
+    mov r11, rcx    ; outlen
+
+    xor rax, rax    ; bytes written
+    mov r12, 0      ; inidx
+    mov r13, 0      ; outidx
+
+.next_token:
+    cmp r12, r9
+    jae .done
+
+    mov bl, [r8 + r12]
+    cmp bl, 0xFF
+    jne .not_frame
+
+    ; Frame delimiter: sleep, skip output, advance
+    mov rax, 35         ; sys_nanosleep
+    lea rdi, [rel timespec]
+    mov rsi, 0
+    syscall
+
+    inc r12
+    jmp .next_token
+
+.not_frame:
+    ; Process normal tokens in a contiguous subbuffer
+    ; Seek until next 0xFF or end
+    mov r14, r12
+.find_end:
+    cmp r14, r9
+    jae .sub_decode
+    mov cl, [r8 + r14]
+    cmp cl, 0xFF
+    je .sub_decode
+    inc r14
+    jmp .find_end
+
+.sub_decode:
+    mov rsi, r8
+    add rsi, r12
+    mov rdx, r14
+    sub rdx, r12         ; sublen
+    mov rdi, r10
+    add rdi, r13
+    mov rcx, r11
+    sub rcx, r13
+    call arz_decode
+
+    ; Add bytes written (rax) to outidx
+    add r13, rax
+    mov r12, r14
+    jmp .next_token
+
+.done:
+    mov rax, r13
+    mov rsp, rbp
+    pop rbp
+    ret
 
 ; void arz_decode(uint8_t *in, size_t inlen, uint8_t *out, size_t outlen)
 ; returns rax = bytes written
