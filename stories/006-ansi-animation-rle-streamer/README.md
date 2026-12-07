@@ -13,3 +13,4 @@ Standard run-length encoding performs poorly on terminal graphics because ANSI e
 - 2026-12-06 08:10 — feat: add ARZ header output and output buffer size checks
 - 2026-12-06 10:08 — feat: add ANSI escape sequence matcher and passthrough logic
 - 2026-12-06 22:38 — fix: correct ANSI header and payload buffer offsets in encoder
+- 2026-12-07 11:13 — feat: implement streaming ARZ decoder with ANSI passthrough (syscalls)
