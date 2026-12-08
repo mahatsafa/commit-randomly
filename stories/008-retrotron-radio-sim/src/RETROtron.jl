@@ -1,6 +1,6 @@
 module RETROtron
 
-export generate_chiptune, save_wav, generate_static
+export generate_chiptune, save_wav, generate_static, radio_tune
 
 using Random
 using WAV
@@ -88,6 +88,22 @@ function save_wav(filename::AbstractString, data::Vector{Float32}, samplerate::I
         data = data ./ maxamp # normalize
     end
     WAV.wavwrite(data, filename, Fs=samplerate)
+end
+
+"""
+    radio_tune(freq::Float64; duration=10.0, samplerate=44100)
+
+Simulate tuning the radio to a frequency (in MHz). If tuned to the main station (101.1), returns chiptune, else returns static.
+"""
+function radio_tune(freq::Float64; duration=10.0, samplerate=44100)
+    # Main station at 101.1 MHz, within ±0.1 MHz is considered 'tuned'
+    station_freq = 101.1
+    tol = 0.1
+    if abs(freq - station_freq) <= tol
+        return generate_chiptune(duration, samplerate)
+    else
+        return generate_static(duration, samplerate)
+    end
 end
 
 end # module
