@@ -1,9 +1,10 @@
 module RETROtron
 
-export generate_chiptune, save_wav
+export generate_chiptune, save_wav, generate_static
 
 using Random
 using WAV
+using DSP
 
 # Supported 8-bit waveform types
 @enum WaveType square sawtooth triangle noise
@@ -43,6 +44,41 @@ function generate_chiptune(duration::Float64=10.0, samplerate::Int=44100)
         output[idx1:idx2] .= seg[1:(idx2-idx1+1)]
     end
     return output
+end
+
+# Generate simulated analog radio static (untuned signal)
+function generate_static(duration::Float64=10.0, samplerate::Int=44100)
+    nsamples = Int(round(duration * samplerate))
+    Random.seed!(rand(UInt32))
+    # Start with white noise
+    noise = 2f0 * rand(Float32, nsamples) .- 1f0
+
+    # Randomly select 1-3 bandpass filters to simulate radio texture
+    nfilters = rand(1:3)
+    bands = [rand(300:12000) for _ in 1:nfilters]
+    for f in bands
+        bw = rand(100:800)
+        filt = digitalfilter(Bandpass(f, bw), samplerate=samplerate, order=1)
+        noise = filt(noise)
+    end
+    # Amplitude flutter to mimic analog instability
+    lfospeed = rand(0.5:0.1:2.0)
+    lfo = 0.7 .+ 0.3 .* sin.(2π*lfospeed .* range(0, stop=duration, length=nsamples))
+    static = lfo .* noise
+
+    # Occasional pops/crackles
+    nclicks = rand(3:10)
+    for _ in 1:nclicks
+        pos = rand(1:nsamples)
+        static[pos:min(pos+rand(10:200), nsamples)] .+= rand(0.3f0:0.1f0:0.8f0)
+    end
+
+    # Normalize
+    maxamp = maximum(abs, static)
+    if maxamp > 0
+        static = static ./ maxamp
+    end
+    return static
 end
 
 # Write a mono .wav file (int16 PCM) for testing

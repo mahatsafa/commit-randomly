@@ -9,3 +9,4 @@ RETROtron is a Julia program that emulates tuning an old 8-bit radio, where each
 ## Progress log
 
 - 2026-12-08 08:40 — feat: initial 8-bit waveform and chiptune generator module
+- 2026-12-08 10:52 — feat: add analog radio static simulation for untuned frequencies
