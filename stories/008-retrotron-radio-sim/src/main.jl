@@ -24,7 +24,12 @@ function radio_demo()
 
     station = get_station(freq)
     if station !== nothing
-        println("Tuned into station: $(station.name) ($(station.frequency) MHz)")
+        # Show info about station, but mention bleed if not perfectly tuned
+        if abs(freq - station.frequency) > 0.01
+            println("Partially tuned into: $(station.name) ($(station.frequency) MHz)")
+        else
+            println("Tuned into station: $(station.name) ($(station.frequency) MHz)")
+        end
     else
         println("All you hear is static...")
     end

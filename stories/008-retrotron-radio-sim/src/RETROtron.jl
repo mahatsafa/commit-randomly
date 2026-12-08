@@ -122,6 +122,33 @@ function get_station(freq::Float64; tol::Float64=0.1)
     return nothing
 end
 
+# Find all stations within a bleed width window
+function nearby_stations(freq::Float64; bleedwidth=0.25)
+    close_stations = RadioStation[]
+    for station in DEFAULT_STATIONS
+        if abs(freq - station.frequency) <= bleedwidth
+            push!(close_stations, station)
+        end
+    end
+    return close_stations
+end
+
+# Calculate blending weights by distance; center gets 1, edge is 0, linear falloff
+function station_bleed_weights(freq::Float64, stations::Vector{RadioStation}; bleedwidth=0.25)
+    ws = Float64[]
+    for st in stations
+        d = abs(freq - st.frequency)
+        w = max(0.0, 1.0 - d / bleedwidth)
+        push!(ws, w)
+    end
+    total = sum(ws)
+    if total < 1e-6
+        return fill(0.0, length(ws))
+    else
+        return ws ./ total
+    end
+end
+
 # Write a mono .wav file (int16 PCM)
 function save_wav(filename::AbstractString, data::Vector{Float32}, samplerate::Int=44100)
     maxamp = maximum(abs, data)
@@ -134,15 +161,43 @@ end
 """
     radio_tune(freq::Float64; duration=10.0, samplerate=44100)
 
-Simulate tuning the radio to a frequency (in MHz). If tuned to a valid preset station, returns its chiptune audio, else static.
+Simulate tuning the radio to a frequency (in MHz). 
+Returns a realistic mix of stations and static, with bleed-over between close stations.
 """
 function radio_tune(freq::Float64; duration=10.0, samplerate=44100)
-    station = get_station(freq)
-    if station !== nothing
-        return generate_chiptune(station, duration, samplerate)
-    else
-        return generate_static(duration, samplerate)
+    # Parameters for analog bleed simulation
+    bleedwidth = 0.25 # MHz range for bleed-over
+    staticbase = 0.25 # min static level when tuned to a station
+
+    # Find all nearby stations with potential bleed
+    stations = nearby_stations(freq; bleedwidth=bleedwidth)
+    weights = station_bleed_weights(freq, stations; bleedwidth=bleedwidth)
+
+    # Blend signals from each station and add static according to distance from nearest
+    output = zeros(Float32, Int(round(duration * samplerate)))
+    used = false
+    for (i, st) in enumerate(stations)
+        if weights[i] > 0.0
+            signal = generate_chiptune(st, duration, samplerate)
+            output .+= (weights[i]) .* signal
+            used = true
+        end
     end
+
+    # Add static: more static when far from any station, less when centered
+    static_amt = 1.0 - sum(weights)
+    # Always mix in some static, even when perfectly tuned, for lo-fi flavor
+    static_amt = max(static_amt, staticbase)
+    static_sig = generate_static(duration, samplerate)
+    output .+= static_amt .* static_sig
+
+    # Normalize output to avoid clipping
+    maxamp = maximum(abs, output)
+    if maxamp > 1e-6
+        output ./= maxamp
+    end
+
+    return output
 end
 
 end # module
