@@ -1,0 +1,11 @@
+# RETROtron: Simulated 8-bit Radio Broadcasts in Julia
+
+RETROtron is a Julia program that emulates tuning an old 8-bit radio, where each frequency generates algorithmically composed chiptune melodies or simulated static. Initially dreamed up as a playful tool to inspire lo-fi music creation and retro game sound design, it progressively adds more stations, rare 'pirate' signals, and even interactive tuning effects inspired by retro hardware anomalies. This project creates a nostalgic-yet-surprising soundscape for today's retro-computing fans.
+
+**Language:** Julia
+
+**Run:** julia src/main.jl
+
+## Progress log
+
+- 2026-12-08 08:40 — feat: initial 8-bit waveform and chiptune generator module
