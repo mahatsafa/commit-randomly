@@ -1,6 +1,6 @@
 module RETROtron
 
-export generate_chiptune, save_wav, generate_static, radio_tune
+export generate_chiptune, save_wav, generate_static, radio_tune, RadioStation, DEFAULT_STATIONS, get_station
 
 using Random
 using WAV
@@ -8,6 +8,24 @@ using DSP
 
 # Supported 8-bit waveform types
 @enum WaveType square sawtooth triangle noise
+
+# Represents a preset 8-bit radio station profile
+struct RadioStation
+    name::String
+    frequency::Float64
+    notes::Vector{Float64}
+    waves::Vector{WaveType}
+    tempo_bpm::Int
+    seed::UInt32
+end
+
+# Default radio station catalog
+const DEFAULT_STATIONS = [
+    RadioStation("Retro Classic", 88.5, [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25], [square, triangle], 120, 0x12345678),
+    RadioStation("Neon Synthwave", 94.3, [220.00, 246.94, 261.63, 293.66, 329.63, 349.23, 392.00], [sawtooth, square], 140, 0x87654321),
+    RadioStation("Chiptune FM", 101.1, [261.63, 329.63, 392.00, 523.25, 587.33, 659.25], [square, noise], 160, 0xABCDEF01),
+    RadioStation("Arcade Bass", 107.9, [110.00, 130.81, 146.83, 164.81, 196.00], [triangle, sawtooth], 100, 0xFEDCBA98)
+]
 
 # Generate N samples of a waveform at given frequency and amplitude
 function gen_wave(wave::WaveType, freq, duration, samplerate, amp)
@@ -26,54 +44,67 @@ function gen_wave(wave::WaveType, freq, duration, samplerate, amp)
     end
 end
 
-# Very simple pseudo-random chiptune melody generator
-function generate_chiptune(duration::Float64=10.0, samplerate::Int=44100)
-    melody_notes = [261.63, 329.63, 392.00, 523.25, 349.23, 293.66, 440.0] # C major
-    pattern_len = 32
-    note_time = duration / pattern_len
-    waves = (square, triangle, sawtooth)
-    output = zeros(Float32, Int(round(duration * samplerate)))
+# Generate algorithmic chiptune melody for a specific station profile
+function generate_chiptune(station::RadioStation, duration::Float64=10.0, samplerate::Int=44100)
+    notes = station.notes
+    waves = station.waves
+    sec_per_beat = 60.0 / station.tempo_bpm
+    total_beats = Int(floor(duration / sec_per_beat))
 
-    Random.seed!(rand(UInt32))
-    for i in 0:(pattern_len-1)
-        freq = melody_notes[rand(1:length(melody_notes))]
-        wave = waves[rand(1:length(waves))]
-        seg = gen_wave(wave, freq, note_time, samplerate, 0.3)
-        idx1 = Int(i*note_time*samplerate)+1
-        idx2 = min(Int((i+1)*note_time*samplerate), length(output))
-        output[idx1:idx2] .= seg[1:(idx2-idx1+1)]
+    output = zeros(Float32, Int(round(duration * samplerate)))
+    rng = MersenneTwister(station.seed)
+
+    for i in 0:(total_beats-1)
+        freq = notes[rand(rng, 1:length(notes))]
+        wave = waves[rand(rng, 1:length(waves))]
+        amp = wave == noise ? 0.15f0 : 0.3f0
+        seg = gen_wave(wave, freq, sec_per_beat, samplerate, amp)
+
+        idx1 = Int(floor(i * sec_per_beat * samplerate)) + 1
+        idx2 = min(idx1 + length(seg) - 1, length(output))
+        seg_len = idx2 - idx1 + 1
+        if seg_len > 0
+            output[idx1:idx2] .+= seg[1:seg_len]
+        end
     end
     return output
+end
+
+# Default fallback generator using the first station preset
+function generate_chiptune(duration::Float64=10.0, samplerate::Int=44100)
+    return generate_chiptune(DEFAULT_STATIONS[1], duration, samplerate)
 end
 
 # Generate simulated analog radio static (untuned signal)
 function generate_static(duration::Float64=10.0, samplerate::Int=44100)
     nsamples = Int(round(duration * samplerate))
     Random.seed!(rand(UInt32))
-    # Start with white noise
-    noise = 2f0 * rand(Float32, nsamples) .- 1f0
+    noise_sig = 2f0 .* rand(Float32, nsamples) .- 1f0
 
-    # Randomly select 1-3 bandpass filters to simulate radio texture
+    nyquist = samplerate / 2.0
     nfilters = rand(1:3)
-    bands = [rand(300:12000) for _ in 1:nfilters]
-    for f in bands
-        bw = rand(100:800)
-        filt = digitalfilter(Bandpass(f, bw), samplerate=samplerate, order=1)
-        noise = filt(noise)
+    for _ in 1:nfilters
+        center = rand(300.0:12000.0)
+        bw = rand(100.0:800.0)
+        flow = max(20.0, center - bw/2.0) / nyquist
+        fhigh = min(nyquist - 50.0, center + bw/2.0) / nyquist
+        if flow < fhigh
+            flt = digitalfilter(Bandpass(flow, fhigh), Butterworth(1))
+            noise_sig = DSP.filt(flt, noise_sig)
+        end
     end
-    # Amplitude flutter to mimic analog instability
-    lfospeed = rand(0.5:0.1:2.0)
-    lfo = 0.7 .+ 0.3 .* sin.(2π*lfospeed .* range(0, stop=duration, length=nsamples))
-    static = lfo .* noise
 
-    # Occasional pops/crackles
+    lfospeed = rand(0.5:0.1:2.0)
+    lfo = 0.7f0 .+ 0.3f0 .* sin.(Float32(2π * lfospeed) .* range(0f0, stop=Float32(duration), length=nsamples))
+    static = lfo .* noise_sig
+
     nclicks = rand(3:10)
     for _ in 1:nclicks
         pos = rand(1:nsamples)
-        static[pos:min(pos+rand(10:200), nsamples)] .+= rand(0.3f0:0.1f0:0.8f0)
+        len = rand(10:200)
+        static[pos:min(pos + len, nsamples)] .+= rand(0.3f0:0.1f0:0.8f0)
     end
 
-    # Normalize
     maxamp = maximum(abs, static)
     if maxamp > 0
         static = static ./ maxamp
@@ -81,11 +112,21 @@ function generate_static(duration::Float64=10.0, samplerate::Int=44100)
     return static
 end
 
-# Write a mono .wav file (int16 PCM) for testing
+# Look up station matching the given frequency within tolerance
+function get_station(freq::Float64; tol::Float64=0.1)
+    for station in DEFAULT_STATIONS
+        if abs(freq - station.frequency) <= tol
+            return station
+        end
+    end
+    return nothing
+end
+
+# Write a mono .wav file (int16 PCM)
 function save_wav(filename::AbstractString, data::Vector{Float32}, samplerate::Int=44100)
     maxamp = maximum(abs, data)
     if maxamp > 0
-        data = data ./ maxamp # normalize
+        data = data ./ maxamp
     end
     WAV.wavwrite(data, filename, Fs=samplerate)
 end
@@ -93,14 +134,12 @@ end
 """
     radio_tune(freq::Float64; duration=10.0, samplerate=44100)
 
-Simulate tuning the radio to a frequency (in MHz). If tuned to the main station (101.1), returns chiptune, else returns static.
+Simulate tuning the radio to a frequency (in MHz). If tuned to a valid preset station, returns its chiptune audio, else static.
 """
 function radio_tune(freq::Float64; duration=10.0, samplerate=44100)
-    # Main station at 101.1 MHz, within ±0.1 MHz is considered 'tuned'
-    station_freq = 101.1
-    tol = 0.1
-    if abs(freq - station_freq) <= tol
-        return generate_chiptune(duration, samplerate)
+    station = get_station(freq)
+    if station !== nothing
+        return generate_chiptune(station, duration, samplerate)
     else
         return generate_static(duration, samplerate)
     end

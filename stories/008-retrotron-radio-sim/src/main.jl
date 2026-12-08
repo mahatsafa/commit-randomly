@@ -1,12 +1,14 @@
 using RETROtron
 
-# Quick interactive demo of radio dial
 function radio_demo()
     println("RETROtron Radio Emulator")
     println("=======================")
-    println("Available frequency: 101.1 MHz (main chiptune station)")
-    println("Tune your dial (in MHz, e.g. 101.1): ")
-    print("Enter frequency: ")
+    println("Available Stations:")
+    for st in DEFAULT_STATIONS
+        println(" - $(st.name): $(st.frequency) MHz")
+    end
+    println()
+    print("Enter frequency in MHz (e.g. 101.1): ")
     freq = try
         parse(Float64, readline())
     catch
@@ -19,8 +21,10 @@ function radio_demo()
     outfile = "radio_output.wav"
     save_wav(outfile, audio, 44100)
     println("Saved simulated output as $outfile")
-    if abs(freq - 101.1) <= 0.1
-        println("You found the main chiptune station!")
+
+    station = get_station(freq)
+    if station !== nothing
+        println("Tuned into station: $(station.name) ($(station.frequency) MHz)")
     else
         println("All you hear is static...")
     end
