@@ -119,6 +119,7 @@ function get_station(freq::Float64; tol::Float64=0.1)
             return station
         end
     end
+    # Pirate station handled in radio_tune, not here
     return nothing
 end
 
@@ -149,6 +150,91 @@ function station_bleed_weights(freq::Float64, stations::Vector{RadioStation}; bl
     end
 end
 
+# Pirate station randomizer: global state
+const PIRATE_FREQ_MOVE_PERIOD = 120.0 # seconds before pirate moves freq
+global_pirate_state = Dict(:freq => rand(86.0:0.01:110.0), :lastmove => time())
+
+# Return current pirate station frequency, update every PIRATE_FREQ_MOVE_PERIOD s
+function pirate_frequency()
+    now = time()
+    if now - global_pirate_state[:lastmove] > PIRATE_FREQ_MOVE_PERIOD
+        global_pirate_state[:freq] = rand(86.0:0.01:110.0)
+        global_pirate_state[:lastmove] = now
+    end
+    return global_pirate_state[:freq]
+end
+
+# Returns true if the given frequency is 'near' the pirate, with rare random luck
+function is_pirate_nearby(freq::Float64)
+    pfreq = pirate_frequency()
+    tol = 0.15
+    # Only trigger pirate sometimes (rare), even if user is near
+    if abs(freq - pfreq) <= tol
+        # ~2% chance per tune, unless very close (<0.03 MHz), then 35%
+        if abs(freq - pfreq) < 0.03
+            return rand() < 0.35
+        else
+            return rand() < 0.02
+        end
+    end
+    return false
+end
+
+# Generate "glitched" pirate melody: abrupt waveform changes, digital artifacts, aliasing
+function generate_pirate_signal(duration::Float64=10.0, samplerate::Int=44100)
+    nsamples = Int(round(duration * samplerate))
+    rng = MersenneTwister(rand(UInt32))
+
+    notes = [110.0, 164.81, 220.0, 349.23, 415.30, 523.25, 659.26, 880.0]
+    waves = [square, sawtooth, noise, triangle]
+    output = zeros(Float32, nsamples)
+    t = range(0, length=nsamples, stop=duration)
+    seglen = Int(samplerate * 0.12)
+    idx = 1
+    while idx <= nsamples
+        note = notes[rand(rng, 1:length(notes))]
+        wave = waves[rand(rng, 1:length(waves))]
+        # random "aliasing" (fake sample rate drops)
+        aliased_sr = samplerate * rand([1.0, 0.5, 0.25])
+        # intentionally overdriven
+        amp = 0.38f0 + 0.25f0 * rand(rng)
+        seglen_eff = min(seglen + rand(-30:30), nsamples - idx + 1)
+        seg = gen_wave(wave, note, seglen_eff/aliased_sr, aliased_sr, amp)
+
+        # Digital glitch: drop bits and add step noise sometimes
+        if rand(rng) < 0.32
+            seg = round.(seg .* 63) ./ 63 # 6-bit quantization
+            # pop-in click
+            if rand(rng) < 0.20
+                seg[rand(1:length(seg))] += randn() * 0.38f0
+            end
+        end
+
+        output[idx:idx+length(seg)-1] .= seg
+        idx += length(seg)
+    end
+
+    # LFO tremolo, salt-and-pepper noise, occasional dropout
+    lfo = 0.68f0 .+ 0.32f0 .* sin.(2π .* rand(1.0:0.25:7.0) .* t)
+    output .*= lfo
+    # Insert random dropout chunks
+    for _ in 1:rand(0:3)
+        p = rand(1:nsamples-300)
+        output[p:p+rand(100:350)] .*= rand(0.0:0.05:0.3)
+    end
+    # Salt-and-pepper
+    for _ in 1:rand(8:25)
+        p = rand(1:nsamples)
+        output[p] += rand(-0.7f0:0.05f0:0.7f0)
+    end
+    # Normalize
+    maxamp = maximum(abs, output)
+    if maxamp > 0
+        output ./= maxamp
+    end
+    return output
+end
+
 # Write a mono .wav file (int16 PCM)
 function save_wav(filename::AbstractString, data::Vector{Float32}, samplerate::Int=44100)
     maxamp = maximum(abs, data)
@@ -163,8 +249,14 @@ end
 
 Simulate tuning the radio to a frequency (in MHz). 
 Returns a realistic mix of stations and static, with bleed-over between close stations.
+If a rare "pirate" signal is found, overrides all other sounds.
 """
 function radio_tune(freq::Float64; duration=10.0, samplerate=44100)
+    # Pirate station override: rare, unpredictable
+    if is_pirate_nearby(freq)
+        return generate_pirate_signal(duration, samplerate)
+    end
+
     # Parameters for analog bleed simulation
     bleedwidth = 0.25 # MHz range for bleed-over
     staticbase = 0.25 # min static level when tuned to a station
