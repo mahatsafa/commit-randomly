@@ -24,9 +24,20 @@ function radio_demo()
 
     station = get_station(freq)
     if station !== nothing
-        println("Tuned into station: $(station.name) ($(station.frequency) MHz)")
+        # Show info about station, but mention bleed if not perfectly tuned
+        if abs(freq - station.frequency) > 0.01
+            println("Partially tuned into: $(station.name) ($(station.frequency) MHz)")
+        else
+            println("Tuned into station: $(station.name) ($(station.frequency) MHz)")
+        end
     else
-        println("All you hear is static...")
+        # Detect pirate override (will appear as all static in get_station)
+        using .RETROtron
+        if RETROtron.is_pirate_nearby(freq)
+            println("Whoa! You caught a pirate station signal!")
+        else
+            println("All you hear is static...")
+        end
     end
 end
 
