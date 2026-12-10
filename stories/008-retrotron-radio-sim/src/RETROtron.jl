@@ -1,6 +1,6 @@
 module RETROtron
 
-export generate_chiptune, save_wav, generate_static, radio_tune, RadioStation, DEFAULT_STATIONS, get_station
+export generate_chiptune, save_wav, generate_static, radio_tune, RadioStation, DEFAULT_STATIONS, get_station, is_pirate_nearby
 
 using Random
 using WAV
@@ -19,7 +19,6 @@ struct RadioStation
     seed::UInt32
 end
 
-# Default radio station catalog
 const DEFAULT_STATIONS = [
     RadioStation("Retro Classic", 88.5, [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25], [square, triangle], 120, 0x12345678),
     RadioStation("Neon Synthwave", 94.3, [220.00, 246.94, 261.63, 293.66, 329.63, 349.23, 392.00], [sawtooth, square], 140, 0x87654321),
@@ -27,7 +26,6 @@ const DEFAULT_STATIONS = [
     RadioStation("Arcade Bass", 107.9, [110.00, 130.81, 146.83, 164.81, 196.00], [triangle, sawtooth], 100, 0xFEDCBA98)
 ]
 
-# Generate N samples of a waveform at given frequency and amplitude
 function gen_wave(wave::WaveType, freq, duration, samplerate, amp)
     nsamples = Int(round(duration * samplerate))
     t = range(0, length=nsamples, stop=duration)
@@ -44,7 +42,6 @@ function gen_wave(wave::WaveType, freq, duration, samplerate, amp)
     end
 end
 
-# Generate algorithmic chiptune melody for a specific station profile
 function generate_chiptune(station::RadioStation, duration::Float64=10.0, samplerate::Int=44100)
     notes = station.notes
     waves = station.waves
@@ -70,12 +67,10 @@ function generate_chiptune(station::RadioStation, duration::Float64=10.0, sample
     return output
 end
 
-# Default fallback generator using the first station preset
 function generate_chiptune(duration::Float64=10.0, samplerate::Int=44100)
     return generate_chiptune(DEFAULT_STATIONS[1], duration, samplerate)
 end
 
-# Generate simulated analog radio static (untuned signal)
 function generate_static(duration::Float64=10.0, samplerate::Int=44100)
     nsamples = Int(round(duration * samplerate))
     Random.seed!(rand(UInt32))
@@ -112,18 +107,15 @@ function generate_static(duration::Float64=10.0, samplerate::Int=44100)
     return static
 end
 
-# Look up station matching the given frequency within tolerance
 function get_station(freq::Float64; tol::Float64=0.1)
     for station in DEFAULT_STATIONS
         if abs(freq - station.frequency) <= tol
             return station
         end
     end
-    # Pirate station handled in radio_tune, not here
     return nothing
 end
 
-# Find all stations within a bleed width window
 function nearby_stations(freq::Float64; bleedwidth=0.25)
     close_stations = RadioStation[]
     for station in DEFAULT_STATIONS
@@ -134,7 +126,6 @@ function nearby_stations(freq::Float64; bleedwidth=0.25)
     return close_stations
 end
 
-# Calculate blending weights by distance; center gets 1, edge is 0, linear falloff
 function station_bleed_weights(freq::Float64, stations::Vector{RadioStation}; bleedwidth=0.25)
     ws = Float64[]
     for st in stations
@@ -150,11 +141,9 @@ function station_bleed_weights(freq::Float64, stations::Vector{RadioStation}; bl
     end
 end
 
-# Pirate station randomizer: global state
-const PIRATE_FREQ_MOVE_PERIOD = 120.0 # seconds before pirate moves freq
+const PIRATE_FREQ_MOVE_PERIOD = 120.0
 global_pirate_state = Dict(:freq => rand(86.0:0.01:110.0), :lastmove => time())
 
-# Return current pirate station frequency, update every PIRATE_FREQ_MOVE_PERIOD s
 function pirate_frequency()
     now = time()
     if now - global_pirate_state[:lastmove] > PIRATE_FREQ_MOVE_PERIOD
@@ -164,13 +153,10 @@ function pirate_frequency()
     return global_pirate_state[:freq]
 end
 
-# Returns true if the given frequency is 'near' the pirate, with rare random luck
 function is_pirate_nearby(freq::Float64)
     pfreq = pirate_frequency()
     tol = 0.15
-    # Only trigger pirate sometimes (rare), even if user is near
     if abs(freq - pfreq) <= tol
-        # ~2% chance per tune, unless very close (<0.03 MHz), then 35%
         if abs(freq - pfreq) < 0.03
             return rand() < 0.35
         else
@@ -180,7 +166,6 @@ function is_pirate_nearby(freq::Float64)
     return false
 end
 
-# Generate "glitched" pirate melody: abrupt waveform changes, digital artifacts, aliasing
 function generate_pirate_signal(duration::Float64=10.0, samplerate::Int=44100)
     nsamples = Int(round(duration * samplerate))
     rng = MersenneTwister(rand(UInt32))
@@ -194,17 +179,13 @@ function generate_pirate_signal(duration::Float64=10.0, samplerate::Int=44100)
     while idx <= nsamples
         note = notes[rand(rng, 1:length(notes))]
         wave = waves[rand(rng, 1:length(waves))]
-        # random "aliasing" (fake sample rate drops)
         aliased_sr = samplerate * rand([1.0, 0.5, 0.25])
-        # intentionally overdriven
         amp = 0.38f0 + 0.25f0 * rand(rng)
         seglen_eff = min(seglen + rand(-30:30), nsamples - idx + 1)
         seg = gen_wave(wave, note, seglen_eff/aliased_sr, aliased_sr, amp)
 
-        # Digital glitch: drop bits and add step noise sometimes
         if rand(rng) < 0.32
-            seg = round.(seg .* 63) ./ 63 # 6-bit quantization
-            # pop-in click
+            seg = round.(seg .* 63) ./ 63
             if rand(rng) < 0.20
                 seg[rand(1:length(seg))] += randn() * 0.38f0
             end
@@ -214,20 +195,16 @@ function generate_pirate_signal(duration::Float64=10.0, samplerate::Int=44100)
         idx += length(seg)
     end
 
-    # LFO tremolo, salt-and-pepper noise, occasional dropout
     lfo = 0.68f0 .+ 0.32f0 .* sin.(2π .* rand(1.0:0.25:7.0) .* t)
     output .*= lfo
-    # Insert random dropout chunks
     for _ in 1:rand(0:3)
         p = rand(1:nsamples-300)
         output[p:p+rand(100:350)] .*= rand(0.0:0.05:0.3)
     end
-    # Salt-and-pepper
     for _ in 1:rand(8:25)
         p = rand(1:nsamples)
         output[p] += rand(-0.7f0:0.05f0:0.7f0)
     end
-    # Normalize
     maxamp = maximum(abs, output)
     if maxamp > 0
         output ./= maxamp
@@ -235,7 +212,6 @@ function generate_pirate_signal(duration::Float64=10.0, samplerate::Int=44100)
     return output
 end
 
-# Write a mono .wav file (int16 PCM)
 function save_wav(filename::AbstractString, data::Vector{Float32}, samplerate::Int=44100)
     maxamp = maximum(abs, data)
     if maxamp > 0
@@ -244,11 +220,61 @@ function save_wav(filename::AbstractString, data::Vector{Float32}, samplerate::I
     WAV.wavwrite(data, filename, Fs=samplerate)
 end
 
+# --- Retro tuning feedback: crackle and drift artifacts ---
+
+"""
+    add_tuning_artifacts(signal::Vector{Float32}, freq::Float64;
+        samplerate=44100, static_level=0.0, bleedweights=Float64[], stations=RadioStation[])
+
+Adds analog tuning artifacts: subtle frequency drift, warble and crackle, especially when untuned.
+"""
+function add_tuning_artifacts(signal::Vector{Float32}, freq::Float64; samplerate=44100, static_level=0.0, bleedweights=Float64[]=Float64[], stations=RadioStation[]=RadioStation[])
+    nsamples = length(signal)
+    t = range(0, length=nsamples, stop=nsamples/samplerate)
+
+    # Calculate drift amount: more warble/drift the farther from station center
+    # If multiple weights, find max; if none, max drift
+    centeredness = isempty(bleedweights) ? 0.0 : maximum(bleedweights)
+    drift_depth = 0.001 + 0.01 * (1 - centeredness) # 0.001 to 0.011
+    drift_rate = 0.06 + 0.31 * (1 - centeredness)   # 0.06 to 0.37 Hz
+
+    # Frequency drift LFO
+    lfo = sin.(2π * (drift_rate + 0.04*randn()) .* t .+ 2π * rand())
+    warped = zeros(Float32, nsamples)
+    for i = 1:nsamples
+        # Apply LFO as a slow, subtle pitch warble (simulate wow/flutter)
+        idx = i + Int(round(drift_depth * samplerate * lfo[i]))
+        idx = clamp(idx, 1, nsamples)
+        warped[i] = signal[idx]
+    end
+
+    # Add crackle: random short impulses, only when off-center or static dominant
+    crackle_amt = 0.04 + 0.16 * (static_level + (1 - centeredness))
+    n_crackles = Int(min(75, 12 + crackle_amt * nsamples / samplerate * 12))
+    for _ in 1:n_crackles
+        pos = rand(1:nsamples-2)
+        len = rand(3:30)
+        amp = rand(0.07f0:0.04f0:0.22f0) * (0.7 + 0.7*rand())
+        warped[pos:min(nsamples,pos+len)] .+= amp .* rand(Float32, min(len+1, nsamples-pos+1)) .* sign(randn())
+    end
+
+    # Subtle amplitude flutter (simulate unstable AGC)
+    amp_lfo = 0.96f0 .+ 0.06f0 .* sin.(2π * rand(0.5:0.2:1.2) .* t .+ 2π*rand())
+    warped .*= amp_lfo
+
+    # Normalize
+    maxamp = maximum(abs, warped)
+    if maxamp > 1e-6
+        warped ./= maxamp
+    end
+    return warped
+end
+
 """
     radio_tune(freq::Float64; duration=10.0, samplerate=44100)
 
 Simulate tuning the radio to a frequency (in MHz). 
-Returns a realistic mix of stations and static, with bleed-over between close stations.
+Returns a realistic mix of stations and static, with bleed-over and analog tuning artifacts.
 If a rare "pirate" signal is found, overrides all other sounds.
 """
 function radio_tune(freq::Float64; duration=10.0, samplerate=44100)
@@ -276,12 +302,13 @@ function radio_tune(freq::Float64; duration=10.0, samplerate=44100)
         end
     end
 
-    # Add static: more static when far from any station, less when centered
     static_amt = 1.0 - sum(weights)
-    # Always mix in some static, even when perfectly tuned, for lo-fi flavor
     static_amt = max(static_amt, staticbase)
     static_sig = generate_static(duration, samplerate)
     output .+= static_amt .* static_sig
+
+    # Add retro tuning artifacts!
+    output = add_tuning_artifacts(output, freq; samplerate=samplerate, static_level=static_amt, bleedweights=weights, stations=stations)
 
     # Normalize output to avoid clipping
     maxamp = maximum(abs, output)
