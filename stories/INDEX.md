@@ -7,3 +7,4 @@
 - [Procedural Café Menu Generator](005-procedural-cafe-menu-generator/) — R, finished 2026-12-05
 - [ANSI Animation RLE Streamer](006-ansi-animation-rle-streamer/) — x86-64 Assembly (NASM), finished 2026-12-07
 - [Procedural Dungeon Map Generator in SQL](007-procedural-sql-dungeon-generator/) — SQL, finished 2026-12-07
+- [RETROtron: Simulated 8-bit Radio Broadcasts in Julia](008-retrotron-radio-sim/) — Julia, finished 2026-12-10
