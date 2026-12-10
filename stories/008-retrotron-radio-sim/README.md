@@ -18,3 +18,4 @@ RETROtron is a Julia program that emulates tuning an old 8-bit radio, where each
 - 2026-12-09 12:50 — feat: add interactive ASCII radio dial display for frequency tuning
 - 2026-12-10 10:49 — feat: add retro tuning feedback (crackling, drift) to radio simulation
 - 2026-12-10 11:51 — feat: support custom station melodies via config file and reload
+- 2026-12-10 19:55 — feat: Add WAV export functionality for tuned radio signal
