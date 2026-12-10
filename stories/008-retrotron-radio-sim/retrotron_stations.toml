@@ -1,0 +1,20 @@
+# Place this config file in the project root (same dir as src/)
+# Example: add your own stations here. Edit and reload from the menu.
+
+[[station]]
+name = "My LoFi Jam"
+frequency = 89.7
+notes = [ 220.0, 261.63, 293.66, 329.63, 392.00, 440.00 ]
+waves = [ "square", "sawtooth" ]
+tempo_bpm = 112
+seed = "0xBEEF1234"
+
+[[station]]
+name = "ZX-8Bit Funk"
+frequency = 103.5
+notes = [ 174.61, 220.00, 246.94, 277.18, 349.23 ]
+waves = [ "triangle", "noise" ]
+tempo_bpm = 140
+seed = "0x00CAFE00"
+
+# Add more [[station]] tables as you like!

@@ -73,7 +73,7 @@ end
 
 function ascii_radio_dial(freq; minfreq=86.0, maxfreq=110.0, width=48)
     dial_line = Vector{Char}(fill('-', width))
-    for st in RETROtron.DEFAULT_STATIONS
+    for st in RETROtron.ALL_STATIONS()
         pos = Int(round((st.frequency - minfreq) / (maxfreq - minfreq) * (width-1))) + 1
         pos = clamp(pos, 1, width)
         dial_line[pos] = '|'
@@ -83,7 +83,7 @@ function ascii_radio_dial(freq; minfreq=86.0, maxfreq=110.0, width=48)
     dial_line[pos] = '▲'
 
     labelline = Vector{Char}(fill(' ', width))
-    for st in RETROtron.DEFAULT_STATIONS
+    for st in RETROtron.ALL_STATIONS()
         spos = Int(round((st.frequency - minfreq) / (maxfreq - minfreq) * (width-1))) + 1
         name = st.name[1:min(end, 3)]
         for (i,c) in enumerate(name)
@@ -111,15 +111,30 @@ function ascii_radio_dial(freq; minfreq=86.0, maxfreq=110.0, width=48)
     println("Tuning: " * lpad(string(round(freq, digits=2)),6) * " MHz")
 end
 
+function reload_custom_stations_menu()
+    println("\nReloading custom stations from config file...")
+    try
+        RETROtron.reload_all_stations!()
+        println("Reloaded. Found $(length(RETROtron.CUSTOM_STATIONS[])) custom station(s).")
+    catch e
+        println("Error reloading custom stations: $e")
+    end
+end
+
 function interactive_radio()
     println("RETROtron Radio Emulator")
     println("=======================")
-    println("Available Stations:")
-    for st in RETROtron.DEFAULT_STATIONS
+    println("Available Stations (including custom):")
+    for st in RETROtron.ALL_STATIONS()
         println(" - $(st.name): $(st.frequency) MHz")
     end
+    if length(RETROtron.CUSTOM_STATIONS[]) > 0
+        println("\n(Custom stations loaded from retrotron_stations.toml)")
+    else
+        println("\nTo add your own stations, edit retrotron_stations.toml and press 'r' to reload.")
+    end
     println()
-    println("Use ←/a and →/d to tune frequency. Press [Enter] to confirm.")
+    println("Use ←/a and →/d to tune frequency. [r] = reload stations. Press [Enter] to confirm.")
 
     freq = 99.9
     step = 0.05
@@ -155,7 +170,7 @@ function interactive_radio()
 
     while true
         ascii_radio_dial(freq)
-        print("[←/a = down, →/d = up, Enter = select]: ")
+        print("[←/a = down, →/d = up, r = reload custom, Enter = select]: ")
         flush(stdout)
         key = getkey()
         if key == :left
@@ -166,6 +181,9 @@ function interactive_radio()
             play_current(freq)
         elseif key == :enter
             break
+        elseif key == UInt8('r') || key == UInt8('R')
+            reload_custom_stations_menu()
+            play_current(freq)
         end
     end
 

@@ -1,13 +1,34 @@
 module RETROtron
 
-export generate_chiptune, save_wav, generate_static, radio_tune, RadioStation, DEFAULT_STATIONS, get_station, is_pirate_nearby
+export generate_chiptune, save_wav, generate_static, radio_tune, RadioStation, DEFAULT_STATIONS, get_station, is_pirate_nearby, load_custom_stations, ALL_STATIONS
 
 using Random
 using WAV
 using DSP
 
+try
+    using TOML
+catch e
+    @warn "TOML.jl is not available; custom station config will not load. Run `import Pkg; Pkg.add(\"TOML\")` to enable."
+end
+
 # Supported 8-bit waveform types
 @enum WaveType square sawtooth triangle noise
+
+function parse_wavetype(s::AbstractString)
+    s_l = lowercase(s)
+    if s_l == "square"
+        return square
+    elseif s_l == "sawtooth"
+        return sawtooth
+    elseif s_l == "triangle"
+        return triangle
+    elseif s_l == "noise"
+        return noise
+    else
+        error("Unknown wave type: $s")
+    end
+end
 
 # Represents a preset 8-bit radio station profile
 struct RadioStation
@@ -25,6 +46,51 @@ const DEFAULT_STATIONS = [
     RadioStation("Chiptune FM", 101.1, [261.63, 329.63, 392.00, 523.25, 587.33, 659.25], [square, noise], 160, 0xABCDEF01),
     RadioStation("Arcade Bass", 107.9, [110.00, 130.81, 146.83, 164.81, 196.00], [triangle, sawtooth], 100, 0xFEDCBA98)
 ]
+
+const CONFIG_PATH = joinpath(@__DIR__, "..", "retrotron_stations.toml")
+
+const CUSTOM_STATIONS = Ref{Vector{RadioStation}}([])
+
+function load_custom_stations(config_path::AbstractString=CONFIG_PATH)
+    if !isdefined(Main, :TOML)
+        return RadioStation[]
+    end
+    if !isfile(config_path)
+        return RadioStation[]
+    end
+    data = TOML.parsefile(config_path)
+    stations = RadioStation[]
+    if haskey(data, "station")
+        entries = data["station"]
+        if entries isa Dict
+            entries = [entries]
+        end
+        for st in entries
+            try
+                name = st["name"]
+                freq = Float64(st["frequency"])
+                notes = [Float64(n) for n in st["notes"]]
+                waves = [parse_wavetype(w) for w in st["waves"]]
+                tempo = Int(st["tempo_bpm"])
+                seed = UInt32(parse(Int, st["seed"], base=16; raise=true))
+                push!(stations, RadioStation(name, freq, notes, waves, tempo, seed))
+            catch e
+                @warn "Failed to parse station in config: $e"
+            end
+        end
+    end
+    return stations
+end
+
+function reload_all_stations!()
+    CUSTOM_STATIONS[] = load_custom_stations()
+end
+
+# On module load: populate custom stations
+reload_all_stations!()
+
+# Unified station list (default + custom)
+ALL_STATIONS() = vcat(DEFAULT_STATIONS, CUSTOM_STATIONS[])
 
 function gen_wave(wave::WaveType, freq, duration, samplerate, amp)
     nsamples = Int(round(duration * samplerate))
@@ -108,7 +174,7 @@ function generate_static(duration::Float64=10.0, samplerate::Int=44100)
 end
 
 function get_station(freq::Float64; tol::Float64=0.1)
-    for station in DEFAULT_STATIONS
+    for station in ALL_STATIONS()
         if abs(freq - station.frequency) <= tol
             return station
         end
@@ -118,7 +184,7 @@ end
 
 function nearby_stations(freq::Float64; bleedwidth=0.25)
     close_stations = RadioStation[]
-    for station in DEFAULT_STATIONS
+    for station in ALL_STATIONS()
         if abs(freq - station.frequency) <= bleedwidth
             push!(close_stations, station)
         end
