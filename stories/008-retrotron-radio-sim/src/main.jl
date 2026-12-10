@@ -1,6 +1,5 @@
 using RETROtron
 
-# Terminal input utilities (minimal, cross-platform)
 if Sys.iswindows()
     import Base: getch
     function getkey()
@@ -23,7 +22,6 @@ if Sys.iswindows()
         end
     end
 else
-    # Raw mode helpers for Unix
     function enable_raw(fd::Integer)
         import Base: ccall, stdin
         TCSAFLUSH = 2
@@ -31,9 +29,8 @@ else
         ccall(:tcgetattr, Cint, (Cint, Ptr{UInt8}), fd, termios[1])
         old = copy(termios[1])
         new = copy(termios[1])
-        # cfmakeraw equivalent: disable echo, canonical, signals
-        new[13] &= ~UInt8(0x20) # lflag &= ~ICANON
-        new[13] &= ~UInt8(0x08) # lflag &= ~ECHO
+        new[13] &= ~UInt8(0x20)
+        new[13] &= ~UInt8(0x08)
         ccall(:tcsetattr, Cint, (Cint, Cint, Ptr{UInt8}), fd, TCSAFLUSH, new)
         return old
     end
@@ -75,20 +72,16 @@ else
 end
 
 function ascii_radio_dial(freq; minfreq=86.0, maxfreq=110.0, width=48)
-    # Construct an ASCII dial: ├────|────|───┤
     dial_line = Vector{Char}(fill('-', width))
-    # Place station tics
     for st in RETROtron.DEFAULT_STATIONS
         pos = Int(round((st.frequency - minfreq) / (maxfreq - minfreq) * (width-1))) + 1
         pos = clamp(pos, 1, width)
         dial_line[pos] = '|'
     end
-    # Place frequency marker
     pos = Int(round((freq - minfreq) / (maxfreq - minfreq) * (width-1))) + 1
     pos = clamp(pos, 1, width)
     dial_line[pos] = '▲'
 
-    # Build station label row
     labelline = Vector{Char}(fill(' ', width))
     for st in RETROtron.DEFAULT_STATIONS
         spos = Int(round((st.frequency - minfreq) / (maxfreq - minfreq) * (width-1))) + 1
@@ -99,7 +92,6 @@ function ascii_radio_dial(freq; minfreq=86.0, maxfreq=110.0, width=48)
         end
     end
 
-    # Frequency scale (numbers below)
     n_ticks = 5
     scale_line = Vector{Char}(fill(' ', width))
     for i in 0:(n_ticks-1)
@@ -113,7 +105,6 @@ function ascii_radio_dial(freq; minfreq=86.0, maxfreq=110.0, width=48)
         end
     end
 
-    # Print dial
     println("╭" * String(dial_line) * "╮")
     println(" " * String(labelline))
     println(" " * String(scale_line))
@@ -140,24 +131,26 @@ function interactive_radio()
         audio = RETROtron.radio_tune(freq; duration=duration, samplerate=samplerate)
         outfile = "radio_preview.wav"
         RETROtron.save_wav(outfile, audio, samplerate)
-        println("Saved preview as $outfile")
         station = RETROtron.get_station(freq)
         if station !== nothing
             if abs(freq - station.frequency) > 0.01
                 println("Partially tuned into: $(station.name) ($(station.frequency) MHz)")
+                println("You hear some warble and crackling as the signal drifts in and out.")
             else
                 println("Tuned into station: $(station.name) ($(station.frequency) MHz)")
+                println("The signal is stable, but still has a hint of analog flavor.")
             end
         else
             if RETROtron.is_pirate_nearby(freq)
                 println("Whoa! You caught a pirate station signal!")
+                println("Strange digital glitches leap from the static.")
             else
-                println("All you hear is static...")
+                println("All you hear is static with random crackle and drift...")
             end
         end
+        println("Saved preview as $outfile")
     end
 
-    # Initial audio
     play_current(freq)
 
     while true
@@ -180,22 +173,24 @@ function interactive_radio()
     audio = RETROtron.radio_tune(freq; duration=10.0, samplerate=samplerate)
     outfile = "radio_output.wav"
     RETROtron.save_wav(outfile, audio, samplerate)
-    println("Saved simulated output as $outfile")
-
     station = RETROtron.get_station(freq)
     if station !== nothing
         if abs(freq - station.frequency) > 0.01
             println("Partially tuned into: $(station.name) ($(station.frequency) MHz)")
+            println("Expect more warble and crackling as signal fades in and out.")
         else
             println("Tuned into station: $(station.name) ($(station.frequency) MHz)")
+            println("You get the cleanest signal, but retro flavor remains.")
         end
     else
         if RETROtron.is_pirate_nearby(freq)
             println("Whoa! You caught a pirate station signal!")
+            println("Glitchy artifacts fill the air.")
         else
-            println("All you hear is static...")
+            println("All you hear is static with retro drift and crackle.")
         end
     end
+    println("Saved simulated output as $outfile")
 end
 
 interactive_radio()
