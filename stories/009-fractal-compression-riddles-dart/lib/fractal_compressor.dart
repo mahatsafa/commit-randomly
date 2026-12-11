@@ -156,13 +156,55 @@ class _RepeatedSubstring {
   _RepeatedSubstring(this.substring, this.count);
 }
 
-/// Decodes a fractal-compressed string object.
-/// Minimal stub; full error detection and recursion will come later.
+/// Decodes a fractal-compressed string object back to its original form.
+/// Validates rules to detect missing subpatterns, cyclic dependencies,
+/// and recursion stack overflow.
 class FractalDecompressor {
-  /// Decompresses a FractalCompressed object.
-  /// (Stub: just returns the root for now.)
-  String decompress(FractalCompressed compressed) {
-    // Will implement recursive rule expansion & error detection later.
-    return compressed.root;
+  static const int defaultMaxDepth = 100;
+
+  /// Decompresses [compressed] by recursively expanding rule references.
+  /// Throws [FormatException] if a rule symbol is undefined or circular.
+  String decompress(FractalCompressed compressed, {int maxDepth = defaultMaxDepth}) {
+    return _expand(compressed.root, compressed.rules, {}, 0, maxDepth);
+  }
+
+  String _expand(
+    String input,
+    Map<String, String> rules,
+    Set<String> activeRules,
+    int depth,
+    int maxDepth,
+  ) {
+    if (depth > maxDepth) {
+      throw FormatException('Exceeded maximum recursion depth of $maxDepth');
+    }
+
+    final sb = StringBuffer();
+    int i = 0;
+    while (i < input.length) {
+      if (input[i] == '\$' && i + 1 < input.length) {
+        final symbol = input[i + 1];
+        if (symbol.codeUnitAt(0) >= 65 && symbol.codeUnitAt(0) <= 90) {
+          if (!rules.containsKey(symbol)) {
+            throw FormatException('Missing subpattern rule for symbol \$$symbol at position $i');
+          }
+          if (activeRules.contains(symbol)) {
+            throw FormatException('Circular rule reference detected for symbol \$$symbol');
+          }
+
+          final ruleValue = rules[symbol]!;
+          activeRules.add(symbol);
+          final expanded = _expand(ruleValue, rules, activeRules, depth + 1, maxDepth);
+          activeRules.remove(symbol);
+
+          sb.write(expanded);
+          i += 2;
+          continue;
+        }
+      }
+      sb.write(input[i]);
+      i++;
+    }
+    return sb.toString();
   }
 }

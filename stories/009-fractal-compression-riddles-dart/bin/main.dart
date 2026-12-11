@@ -6,6 +6,7 @@ void main(List<String> args) {
   final generator = KochStringGenerator();
   final rle = RleCompressor();
   final fractal = FractalCompressor();
+  final decompressor = FractalDecompressor();
 
   final orders = [0, 1, 2, 3];
   for (var order in orders) {
@@ -29,6 +30,13 @@ void main(List<String> args) {
     final fractalCompressed = fractal.compress(koch);
     print('Fractal compressed:');
     print(fractalCompressed);
-    print('');
+
+    final fractalDecompressed = decompressor.decompress(fractalCompressed);
+    print('Fractal decompressed:');
+    print(fractalDecompressed);
+
+    print(fractalDecompressed == koch
+        ? '✅ Fractal decompression matches original.\n'
+        : '❌ Fractal decompression mismatch!\n');
   }
 }
