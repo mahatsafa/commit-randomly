@@ -1,0 +1,12 @@
+name: fractal_compression_riddles
+description: Fractal compression riddles—quirky Koch string generator base.
+version: 0.1.0
+environment:
+  sdk: ">=2.18.0 <4.0.0"
+
+dependencies:
+  # No dependencies yet
+
+dev_dependencies:
+  lints: ^2.1.1
+  test: ^1.24.0
