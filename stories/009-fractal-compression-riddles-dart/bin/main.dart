@@ -1,9 +1,11 @@
 import 'package:fractal_compression_riddles/koch_string.dart';
 import 'package:fractal_compression_riddles/rle.dart';
+import 'package:fractal_compression_riddles/fractal_compressor.dart';
 
 void main(List<String> args) {
   final generator = KochStringGenerator();
   final rle = RleCompressor();
+  final fractal = FractalCompressor();
 
   final orders = [0, 1, 2, 3];
   for (var order in orders) {
@@ -22,5 +24,11 @@ void main(List<String> args) {
     print(decompressed == koch
         ? '✅ Decompression matches original.\n'
         : '❌ Decompression mismatch!\n');
+
+    // Fractal compression experiment
+    final fractalCompressed = fractal.compress(koch);
+    print('Fractal compressed:');
+    print(fractalCompressed);
+    print('');
   }
 }
