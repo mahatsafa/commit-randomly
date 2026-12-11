@@ -1,3 +1,4 @@
+import 'ascii_visualizer.dart';
 import 'fractal_compressor.dart';
 
 /// Encapsulates a riddle that can be encoded into a fractal payload,
@@ -44,5 +45,24 @@ class FractalRiddle {
     }
 
     return decompressed;
+  }
+
+  /// Reveals the decompressed riddle rendered directly as ASCII fractal artwork.
+  ///
+  /// Decompresses [compressed] and plots the payload onto an ASCII grid using
+  /// [AsciiVisualizer].
+  static String revealAsArtwork(
+    FractalCompressed compressed, {
+    int turnStep = 1,
+    String strokeChar = '',
+  }) {
+    final decompressed = reveal(compressed);
+    final sanitized = decompressed.replaceAll('\r\n', ' ').replaceAll('\n', ' ');
+    final visualizer = AsciiVisualizer();
+    return visualizer.render(
+      sanitized,
+      turnStep: turnStep,
+      strokeChar: strokeChar,
+    );
   }
 }
