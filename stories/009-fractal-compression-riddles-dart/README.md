@@ -14,3 +14,4 @@ Explore how fractal geometry principles can humorously twist text and image comp
 - 2026-12-11 15:25 — feat: implement recursive fractal decoder with error detection
 - 2026-12-11 15:28 — feat: add fractal riddle payload encoder and lossless reveal
 - 2026-12-11 15:56 — feat: add ASCII art visualizer for fractal string patterns
+- 2026-12-11 16:00 — feat: decode fractal riddles to ASCII artwork

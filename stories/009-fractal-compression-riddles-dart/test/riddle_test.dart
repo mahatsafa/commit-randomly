@@ -13,6 +13,16 @@ void main() {
       expect(revealed, contains('ANSWER: An echo'));
     });
 
+    test('reveals riddle directly as ASCII fractal artwork', () {
+      final riddle = FractalRiddle.defaultRiddle;
+      final compressed = riddle.compress();
+
+      final artwork = FractalRiddle.revealAsArtwork(compressed);
+      expect(artwork, isNotEmpty);
+      expect(artwork, contains('QUESTION'));
+      expect(artwork, contains('echo'));
+    });
+
     test('throws FormatException when compressed payload is tampered', () {
       final riddle = FractalRiddle.defaultRiddle;
       final compressed = riddle.compress();

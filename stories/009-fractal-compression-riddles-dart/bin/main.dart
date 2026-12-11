@@ -62,4 +62,12 @@ void main(List<String> args) {
   } catch (e) {
     print('FAILED to reveal riddle: $e');
   }
+
+  print('\nRevealing Riddle as ASCII Fractal Artwork...');
+  try {
+    final artwork = FractalRiddle.revealAsArtwork(compressedRiddle);
+    print('SUCCESS! Riddle Visual Canvas:\n$artwork');
+  } catch (e) {
+    print('FAILED to render riddle artwork: $e');
+  }
 }
