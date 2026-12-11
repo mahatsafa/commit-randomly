@@ -1,6 +1,7 @@
+import 'package:fractal_compression_riddles/fractal_compressor.dart';
 import 'package:fractal_compression_riddles/koch_string.dart';
 import 'package:fractal_compression_riddles/rle.dart';
-import 'package:fractal_compression_riddles/fractal_compressor.dart';
+import 'package:fractal_compression_riddles/riddle.dart';
 
 void main(List<String> args) {
   final generator = KochStringGenerator();
@@ -38,5 +39,22 @@ void main(List<String> args) {
     print(fractalDecompressed == koch
         ? '✅ Fractal decompression matches original.\n'
         : '❌ Fractal decompression mismatch!\n');
+  }
+
+  print('--- Hidden Riddle Experiment ---');
+  final riddle = FractalRiddle.defaultRiddle;
+  print('Original Riddle Payload:');
+  print(riddle.packPayload());
+
+  final compressedRiddle = riddle.compress();
+  print('\nCompressed Riddle Rules & Root:');
+  print(compressedRiddle);
+
+  print('\nRevealing Riddle via Lossless Decompression...');
+  try {
+    final revealed = FractalRiddle.reveal(compressedRiddle);
+    print('SUCCESS! Riddle Unlocked:\n$revealed');
+  } catch (e) {
+    print('FAILED to reveal riddle: $e');
   }
 }
