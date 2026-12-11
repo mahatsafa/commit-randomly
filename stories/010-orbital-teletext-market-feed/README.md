@@ -9,3 +9,4 @@ In 1984, a fictional Low Earth Orbit habitat broadcasted its commodity prices ov
 ## Progress log
 
 - 2026-12-11 16:32 — feat: add 7-bit parity check and attribute byte parser
+- 2026-12-11 22:09 — feat: implement 40x24 teletext mosaic renderer with ANSI block graphics
