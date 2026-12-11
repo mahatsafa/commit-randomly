@@ -9,3 +9,4 @@ Explore how fractal geometry principles can humorously twist text and image comp
 ## Progress log
 
 - 2026-12-11 08:00 — feat: initial Koch curve fractal string generator for text patterns
+- 2026-12-11 09:08 — feat: add naive RLE compressor/decompressor for Koch string patterns
