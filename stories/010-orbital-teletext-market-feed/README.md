@@ -12,3 +12,4 @@ In 1984, a fictional Low Earth Orbit habitat broadcasted its commodity prices ov
 - 2026-12-11 22:09 — feat: implement 40x24 teletext mosaic renderer with ANSI block graphics
 - 2026-12-12 08:10 — feat: add TeletextPacketParser to unpack teletext binary page packets
 - 2026-12-12 09:20 — feat: add teletext page carousel worker for auto-cycling pages 100-105
+- 2026-12-12 09:25 — feat: add interactive CLI page selection in teletext terminal
