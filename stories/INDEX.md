@@ -9,3 +9,4 @@
 - [Procedural Dungeon Map Generator in SQL](007-procedural-sql-dungeon-generator/) — SQL, finished 2026-12-07
 - [RETROtron: Simulated 8-bit Radio Broadcasts in Julia](008-retrotron-radio-sim/) — Julia, finished 2026-12-10
 - [Fractal Compression Riddles with Dart](009-fractal-compression-riddles-dart/) — Dart, finished 2026-12-11
+- [Orbital Teletext Market Feed](010-orbital-teletext-market-feed/) — PHP, finished 2026-12-12
