@@ -13,3 +13,4 @@ In 1984, a fictional Low Earth Orbit habitat broadcasted its commodity prices ov
 - 2026-12-12 08:10 — feat: add TeletextPacketParser to unpack teletext binary page packets
 - 2026-12-12 09:20 — feat: add teletext page carousel worker for auto-cycling pages 100-105
 - 2026-12-12 09:25 — feat: add interactive CLI page selection in teletext terminal
+- 2026-12-12 10:50 — feat: add Hamming(8,4) ECC and orbital noise for teletext page headers
