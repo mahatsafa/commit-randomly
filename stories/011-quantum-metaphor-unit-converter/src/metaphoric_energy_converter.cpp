@@ -38,5 +38,6 @@ int main() {
     printEnergyConversion(1000.0, EnergyUnit::Joules);
     printEnergyConversion(250.0, EnergyUnit::Calories);
     printDistanceConversion(2.0);
+    printDistanceConversion(10.0);
     return 0;
 }
