@@ -9,3 +9,4 @@ In a parallel universe, quantum physicists explain concepts to the public using 
 ## Progress log
 
 - 2026-12-13 14:16 — feat: metaphoric energy converter for joules to cups of coffee
+- 2026-12-13 19:24 — feat: support calorie input in metaphoric energy converter
