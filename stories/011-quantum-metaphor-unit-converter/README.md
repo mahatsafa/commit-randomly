@@ -1,0 +1,12 @@
+# Quantum Metaphor Unit Converter
+
+In a parallel universe, quantum physicists explain concepts to the public using unusual metaphors. This quirky C++ tool converts physical quantities not into standard units, but into surprising, memorable metaphors: energy amounts are shown as 'cups of coffee brewed', distances as 'number of ant steps', etc. It's a playful interpreter for science communication, with snappy, runnable code samples.
+
+**Language:** C++
+
+**Run:** g++ main.cpp && ./a.out
+
+## Progress log
+
+- 2026-12-13 14:16 — feat: metaphoric energy converter for joules to cups of coffee
+- 2026-12-13 19:24 — feat: support calorie input in metaphoric energy converter
