@@ -13,3 +13,4 @@ In a parallel universe, quantum physicists explain concepts to the public using 
 - 2026-12-13 20:50 — feat: add distance conversion to ant steps
 - 2026-12-13 22:52 — feat: add school bus length metaphor for distance conversion
 - 2026-12-14 08:38 — feat: add custom metaphor registry with example mass metaphor
+- 2026-12-14 11:31 — feat: add interactive CLI for metaphor selection and conversion

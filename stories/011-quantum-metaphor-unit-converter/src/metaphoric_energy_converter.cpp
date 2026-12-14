@@ -1,5 +1,8 @@
 #include <iostream>
 #include <iomanip>
+#include <string>
+#include <vector>
+#include <limits>
 #include "imaginative_distance_converter.hpp"
 #include "metaphor_registry.hpp"
 
@@ -45,21 +48,120 @@ void registerCustomMetaphors() {
     massToOranges.description = "How many medium oranges (0.15 kg) would that mass be?";
     MetaphorRegistry::instance().registerMetaphor(massToOranges);
 
-    // For demonstration, print all registered metaphors
-    MetaphorRegistry::instance().printMetaphors();
+    // Distance metaphors
+    Metaphor distToAntSteps;
+    distToAntSteps.quantity = "distance";
+    distToAntSteps.unitName = "meters";
+    distToAntSteps.metaphorName = "ant steps";
+    distToAntSteps.converter = [](double meters) { return meters / METERS_PER_ANT_STEP; };
+    distToAntSteps.description = "Roughly how many steps an ant would take to cover that distance.";
+    MetaphorRegistry::instance().registerMetaphor(distToAntSteps);
 
-    // Show an example conversion
-    double inputKg = 3.0;
-    const Metaphor* m = MetaphorRegistry::instance().findMetaphor("mass", "oranges");
-    if (m) {
-        double oranges = m->converter(inputKg);
-        std::cout << std::setprecision(2) << std::fixed;
-        std::cout << "Input: " << inputKg << " kilograms\n"
-                  << "  Metaphor: " << oranges << " oranges\n\n";
+    Metaphor distToBus;
+    distToBus.quantity = "distance";
+    distToBus.unitName = "meters";
+    distToBus.metaphorName = "school bus lengths";
+    distToBus.converter = [](double meters) { return meters / METERS_PER_SCHOOL_BUS; };
+    distToBus.description = "How many school buses (12m) end-to-end to cover that distance.";
+    MetaphorRegistry::instance().registerMetaphor(distToBus);
+
+    // Energy metaphor
+    Metaphor energyToCoffee;
+    energyToCoffee.quantity = "energy";
+    energyToCoffee.unitName = "joules";
+    energyToCoffee.metaphorName = "cups of coffee brewed";
+    energyToCoffee.converter = [](double joules) { return joules / JOULES_PER_CUP; };
+    energyToCoffee.description = "How many cups of coffee could, in theory, be brewed with that energy.";
+    MetaphorRegistry::instance().registerMetaphor(energyToCoffee);
+}
+
+// Utility: read double, retry on error
+double promptDouble(const std::string& msg) {
+    double val;
+    while (true) {
+        std::cout << msg;
+        std::cin >> val;
+        if (std::cin.fail()) {
+            std::cin.clear();
+            std::cin.ignore(10000, '\n');
+            std::cout << "Please enter a valid number.\n";
+        } else {
+            std::cin.ignore(10000, '\n');
+            return val;
+        }
     }
 }
 
+// Utility: read int between min and max inclusive, retry on error
+int promptInt(const std::string& msg, int min, int max) {
+    int val;
+    while (true) {
+        std::cout << msg;
+        std::cin >> val;
+        if (std::cin.fail() || val < min || val > max) {
+            std::cin.clear();
+            std::cin.ignore(10000, '\n');
+            std::cout << "Please enter a number between " << min << " and " << max << ".\n";
+        } else {
+            std::cin.ignore(10000, '\n');
+            return val;
+        }
+    }
+}
+
+void showInteractiveConverter() {
+    const std::vector<std::string> quantities = {"energy", "distance", "mass"};
+    std::cout << "\nWelcome to the Quantum Metaphor Unit Converter!\n";
+    std::cout << "Available physical quantities:\n";
+    for (size_t i = 0; i < quantities.size(); ++i) {
+        std::cout << "  [" << i+1 << "] " << quantities[i] << "\n";
+    }
+    int qidx = promptInt("Choose a quantity by number: ", 1, (int)quantities.size()) - 1;
+    std::string chosenQuantity = quantities[qidx];
+
+    auto metaphors = MetaphorRegistry::instance().getMetaphors(chosenQuantity);
+    if (metaphors.empty()) {
+        std::cout << "No metaphors are registered for this quantity.\n";
+        return;
+    }
+    std::cout << "\nMetaphors for " << chosenQuantity << ":\n";
+    for (size_t i = 0; i < metaphors.size(); ++i) {
+        std::cout << "  [" << i+1 << "] " << metaphors[i].metaphorName;
+        if (!metaphors[i].description.empty())
+            std::cout << " - " << metaphors[i].description;
+        std::cout << "\n";
+    }
+    int midx = promptInt("Choose a metaphor by number: ", 1, (int)metaphors.size()) - 1;
+
+    std::string unit = metaphors[midx].unitName;
+    double value = promptDouble("Enter your value in " + unit + ": ");
+
+    // Special logic for energy: let user choose joule or calorie input, convert if needed
+    if (chosenQuantity == "energy") {
+        std::cout << "Input units:\n"
+                  << "  [1] Joules\n"
+                  << "  [2] Calories\n";
+        int eunit = promptInt("Choose input unit: ", 1, 2);
+        double joules = value;
+        if (eunit == 2) {
+            joules = caloriesToJoules(value);
+        }
+        double metaphorVal = metaphors[midx].converter(joules);
+        std::cout << std::fixed << std::setprecision(3);
+        std::cout << "\n" << value << (eunit==1?" J":" cal") << " is about "
+                  << metaphorVal << " " << metaphors[midx].metaphorName << "\n";
+        return;
+    }
+
+    // All others: just convert SI units
+    double result = metaphors[midx].converter(value);
+    std::cout << std::fixed << std::setprecision(3);
+    std::cout << "\n" << value << " " << unit << " is about "
+              << result << " " << metaphors[midx].metaphorName << "\n";
+}
+
 int main() {
+    // Old demos
     printEnergyConversion(1000.0, EnergyUnit::Joules);
     printEnergyConversion(250.0, EnergyUnit::Calories);
     printDistanceConversion(2.0);
@@ -67,5 +169,15 @@ int main() {
 
     registerCustomMetaphors();
 
+    // Now interactive!
+    char again = 'y';
+    while (again == 'y' || again == 'Y') {
+        showInteractiveConverter();
+        std::cout << "\nTry another? (y/n): ";
+        std::cin >> again;
+        std::cin.ignore(10000, '\n');
+    }
+
+    std::cout << "Goodbye!\n";
     return 0;
 }
