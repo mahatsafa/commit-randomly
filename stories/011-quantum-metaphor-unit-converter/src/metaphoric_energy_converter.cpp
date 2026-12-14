@@ -1,5 +1,6 @@
 #include <iostream>
 #include <iomanip>
+#include "imaginative_distance_converter.hpp"
 
 enum class EnergyUnit {
     Joules,
@@ -36,5 +37,7 @@ void printEnergyConversion(double value, EnergyUnit unit) {
 int main() {
     printEnergyConversion(1000.0, EnergyUnit::Joules);
     printEnergyConversion(250.0, EnergyUnit::Calories);
+    printDistanceConversion(2.0);
+    printDistanceConversion(10.0);
     return 0;
 }
