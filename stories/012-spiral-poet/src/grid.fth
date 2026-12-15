@@ -12,11 +12,16 @@ create grid-buf GRID-SIZE allot
 : grid-xy>index ( x y -- index )
   GRID-WIDTH * + ;
 
+: in-bounds? ( x y -- flag )
+  swap dup 0 >= swap GRID-WIDTH < and
+  swap dup 0 >= swap GRID-HEIGHT < and and ;
+
 : plot-at ( x y char -- )
-  >r                 \ char to return stack
-  grid-xy>index      \ x y -> index
-  grid-buf +         \ index -> address
-  r> swap c! ;       \ store char
+  >r 2dup in-bounds? if
+    grid-xy>index grid-buf + r> swap c!
+  else
+    2drop r> drop
+  then ;
 
 : plot-center-core ( -- )
   GRID-WIDTH 2 /    \ x = center col (integer division)
