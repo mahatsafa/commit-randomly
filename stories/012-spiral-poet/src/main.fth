@@ -4,6 +4,7 @@ include src/grid.fth
 
 : main ( -- )
   init-grid
+  plot-center-core
   print-grid ;
 
 main
