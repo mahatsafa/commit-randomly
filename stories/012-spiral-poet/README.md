@@ -12,3 +12,4 @@ In a world full of visual distractions, command-line enthusiasts deserve generat
 - 2026-12-15 11:42 — feat: plot static center point as mandala core
 - 2026-12-15 16:49 — feat: draw archimedean spiral on terminal grid
 - 2026-12-15 19:21 — feat: support configurable spiral arms for mandala symmetry
+- 2026-12-15 20:50 — feat: add repeating symbol pattern for spiral points
