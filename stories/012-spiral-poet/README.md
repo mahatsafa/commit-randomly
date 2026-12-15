@@ -1,0 +1,13 @@
+# Spiral Poet: A Forth Command-line Mandala Generator
+
+In a world full of visual distractions, command-line enthusiasts deserve generative artistry too. Spiral Poet is a Forth program that creates ASCII mandalas on the terminal, stacking mathematical spirals, symbols, and, eventually, customizable word-poems into each layer. It surprises users by letting them compose looping ASCII art plus text, all interactively, for printing or meditation.
+
+**Language:** Forth
+
+**Run:** gforth spiral-poet.fs
+
+## Progress log
+
+- 2026-12-14 15:06 — feat: add entry point and blank grid rendering
+- 2026-12-15 11:42 — feat: plot static center point as mandala core
+- 2026-12-15 16:49 — feat: draw archimedean spiral on terminal grid
