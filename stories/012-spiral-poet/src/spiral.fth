@@ -3,19 +3,28 @@
 variable spiral-arms
 4 spiral-arms !
 
-create spiral-symbols
-  char @ c,
-  char * c,
-  char + c,
-  char ~ c,
-  char # c,
-  char o c,
-  char . c,
+\ Multiple built-in symbol sets. Each is a packed sequence.
+create spiral-symbols-table
+  \ Set 0: Simple geom
+    char @ c, char * c, char + c, char ~ c, char # c, char o c, char . c,
+  \ Set 1: Heavy/unicode
+    0x2592 c, char # c, char % c, char & c, char $ c, 0x25cb c, 0x25cf c,
+  \ Set 2: Dots and bars
+    char . c, char - c, char _ c, char : c, char ' c, char | c, char , c,
 
+3 constant NUM-SPIRAL-SETS
 7 constant NUM-SPIRAL-SYMBOLS
 
+variable spiral-symbol-set
+0 spiral-symbol-set !
+
+: set-spiral-symbol-set ( n -- )
+  NUM-SPIRAL-SETS mod spiral-symbol-set ! ;
+
 : get-spiral-symbol ( n -- char )
-  NUM-SPIRAL-SYMBOLS mod spiral-symbols + c@ ;
+  spiral-symbol-set @ NUM-SPIRAL-SYMBOLS * +
+  NUM-SPIRAL-SYMBOLS mod
+  + spiral-symbols-table + c@ ;
 
 : set-spiral-arms ( n -- )
   1 max spiral-arms ! ;
