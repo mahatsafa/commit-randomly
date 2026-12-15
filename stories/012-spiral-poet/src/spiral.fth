@@ -1,15 +1,54 @@
 \ Archimedean spiral generation routines
 
-: plot-spiral-point ( step -- )
+variable spiral-arms
+4 spiral-arms !
+
+\ Multiple built-in symbol sets. Each is a packed sequence.
+create spiral-symbols-table
+  \ Set 0: Simple geom
+    char @ c, char * c, char + c, char ~ c, char # c, char o c, char . c,
+  \ Set 1: Heavy/unicode
+    0x2592 c, char # c, char % c, char & c, char $ c, 0x25cb c, 0x25cf c,
+  \ Set 2: Dots and bars
+    char . c, char - c, char _ c, char : c, char ' c, char | c, char , c,
+
+3 constant NUM-SPIRAL-SETS
+7 constant NUM-SPIRAL-SYMBOLS
+
+variable spiral-symbol-set
+0 spiral-symbol-set !
+
+: set-spiral-symbol-set ( n -- )
+  NUM-SPIRAL-SETS mod spiral-symbol-set ! ;
+
+: get-spiral-symbol ( n -- char )
+  spiral-symbol-set @ NUM-SPIRAL-SYMBOLS * +
+  NUM-SPIRAL-SYMBOLS mod
+  + spiral-symbols-table + c@ ;
+
+: set-spiral-arms ( n -- )
+  1 max spiral-arms ! ;
+
+: calc-arm-offset ( arm -- ) ( FP: -- offset )
+  s>f 6.283185307179586e0 f* spiral-arms @ s>f f/ ;
+
+: plot-spiral-arm-point ( step arm -- )
+  over >r
+  calc-arm-offset
   s>f 12.0e0 f/
   fdup 0.40e0 f*
-  fdup fover fcos f* 2.0e0 f*
-  20.0e0 f+ f>s
+  fswap frot
+  fadd
+  fdup fcos
+  frot fdup frot
+  f* 2.0e0 f* 20.0e0 f+ f>s
   fswap fsin f*
   10.0e0 f+ f>s
-  42 plot-at ;
+  r> get-spiral-symbol plot-at ;
 
 : draw-spiral ( -- )
   200 1 do
-    i plot-spiral-point
+    spiral-arms @ 0 do
+      j i plot-spiral-arm-point
+    loop
   loop ;
