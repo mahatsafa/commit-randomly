@@ -1,0 +1,11 @@
+# Baudot Ribbon
+
+In the 1960s, news services transmitted messages over teleprinters using 5-bit punched paper tape. Baudot Ribbon is an OCaml experiment that emulates the mechanical physics and state-shift decoding of Baudot teletype machines. It processes raw 5-hole tape patterns into terminal output complete with LTRS/FIGS shifts, mechanical carriage drift, and simulated ink ribbon wear.
+
+**Language:** OCaml
+
+**Run:** dune exec baudot_ribbon -- decode samples/news_feed.tape
+
+## Progress log
+
+- 2026-12-16 17:12 — feat: implement Baudot character maps and ASCII tape parser
