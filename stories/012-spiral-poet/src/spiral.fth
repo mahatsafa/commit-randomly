@@ -32,6 +32,20 @@ variable spiral-symbol-set
 : calc-arm-offset ( arm -- ) ( FP: -- offset )
   s>f 6.283185307179586e0 f* spiral-arms @ s>f f/ ;
 
+\ === User text handling ===
+1024 constant MAX-USER-TEXT-LEN
+create spiral-user-text-buf MAX-USER-TEXT-LEN allot
+variable spiral-user-text-len
+
+: set-spiral-user-text ( addr u -- )
+  dup MAX-USER-TEXT-LEN min spiral-user-text-len !
+  spiral-user-text-buf swap move ;
+
+: get-spiral-user-char ( n -- char )
+  spiral-user-text-len @ dup 0= if drop get-spiral-symbol exit then
+  mod spiral-user-text-buf + c@ ;
+
+\ --- Spiral plotting with user text ---
 : plot-spiral-arm-point ( step arm -- )
   over >r
   calc-arm-offset
@@ -44,7 +58,7 @@ variable spiral-symbol-set
   f* 2.0e0 f* 20.0e0 f+ f>s
   fswap fsin f*
   10.0e0 f+ f>s
-  r> get-spiral-symbol plot-at ;
+  r> get-spiral-user-char plot-at ;
 
 : draw-spiral ( -- )
   200 1 do

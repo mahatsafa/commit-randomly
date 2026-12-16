@@ -9,8 +9,14 @@ include src/spiral.fth
   1 argv @ count >number 2drop drop
   d>s ;
 
+\ Parse the second command-line argument as the user text.
+: get-user-text-arg ( -- addr u )
+  argc @ 3 < if s" " exit then
+  2 argv @ count ;
+
 : main ( -- )
   get-symbol-set-arg set-spiral-symbol-set
+  get-user-text-arg set-spiral-user-text
   init-grid
   plot-center-core
   4 set-spiral-arms
