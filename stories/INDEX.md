@@ -11,3 +11,4 @@
 - [Fractal Compression Riddles with Dart](009-fractal-compression-riddles-dart/) — Dart, finished 2026-12-11
 - [Orbital Teletext Market Feed](010-orbital-teletext-market-feed/) — PHP, finished 2026-12-12
 - [Quantum Metaphor Unit Converter](011-quantum-metaphor-unit-converter/) — C++, finished 2026-12-14
+- [Spiral Poet: A Forth Command-line Mandala Generator](012-spiral-poet/) — Forth, finished 2026-12-16
