@@ -16,3 +16,4 @@ In a world full of visual distractions, command-line enthusiasts deserve generat
 - 2026-12-15 22:59 — feat: allow spiral symbol set cycling via command-line argument
 - 2026-12-16 10:53 — feat: inject user-supplied word or phrase along the spiral
 - 2026-12-16 12:36 — feat: alternate spiral symbols and user text along the spiral
+- 2026-12-16 14:18 — feat: mirror user text along spiral arms for mandala symmetry

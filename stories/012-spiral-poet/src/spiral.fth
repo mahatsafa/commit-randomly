@@ -45,12 +45,21 @@ variable spiral-user-text-len
   spiral-user-text-len @ dup 0= if drop get-spiral-symbol exit then
   mod spiral-user-text-buf + c@ ;
 
+: get-spiral-user-char-mirrored ( n arm -- char )
+  spiral-user-text-len @ dup 0= if 2drop get-spiral-symbol exit then
+  \ odd arms: normal, even arms: reverse
+  over 1 and if
+    drop swap get-spiral-user-char
+  else
+    spiral-user-text-len @ 1- swap - get-spiral-user-char
+  then ;
+
 \ --- Spiral plotting with symbol and user text alternation ---
-: get-spiral-char-alt ( step -- char )
-  dup 1 and if          \ Odd: user text
-    2/ get-spiral-user-char
-  else                  \ Even: symbol
-    2/ get-spiral-symbol
+: get-spiral-char-alt-mirrored ( step arm -- char )
+  over 1 and if            \ Odd: user text
+    swap 2/ swap get-spiral-user-char-mirrored
+  else                     \ Even: symbol
+    drop 2/ get-spiral-symbol
   then ;
 
 : plot-spiral-arm-point ( step arm -- )
@@ -65,7 +74,7 @@ variable spiral-user-text-len
   f* 2.0e0 f* 20.0e0 f+ f>s
   fswap fsin f*
   10.0e0 f+ f>s
-  r> get-spiral-char-alt plot-at ;
+  r> get-spiral-char-alt-mirrored plot-at ;
 
 : draw-spiral ( -- )
   200 1 do
