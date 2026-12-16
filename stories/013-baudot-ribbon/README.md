@@ -9,3 +9,4 @@ In the 1960s, news services transmitted messages over teleprinters using 5-bit p
 ## Progress log
 
 - 2026-12-16 17:12 — feat: implement Baudot character maps and ASCII tape parser
+- 2026-12-16 17:20 — feat: add stateful Baudot stream decoder with shift and control handling
