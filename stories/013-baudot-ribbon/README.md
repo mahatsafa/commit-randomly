@@ -14,3 +14,4 @@ In the 1960s, news services transmitted messages over teleprinters using 5-bit p
 - 2026-12-16 17:55 — feat: simulate ink ribbon wear and character fade in teleprinter output
 - 2026-12-16 18:20 — feat: animated CLI teleprinter with real-time tape playback
 - 2026-12-16 22:03 — feat: add plain text to 5-hole Baudot tape encoder with shift logic
+- 2026-12-17 16:20 — feat: add diagnostic tape inspector CLI and tape analysis module
