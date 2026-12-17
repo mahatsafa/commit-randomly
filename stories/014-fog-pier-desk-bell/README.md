@@ -1,0 +1,11 @@
+# Fog Pier Desk Bell
+
+On a made-up fog pier, the night clerk used to keep six buoy flash codes in a pencil tin. This repo is that tin as a tiny Verilog desk: a serial-shaped command line you drive in simulation, and a flash-word engine that answers with timed on/off marks for invented buoys. It is a practice design for Icarus Verilog, not a real aid to navigation.
+
+**Language:** Verilog
+
+**Run:** iverilog -g2012 -o desk src/*.v tb/cli_tb.v && vvp desk cmds.txt
+
+## Progress log
+
+- 2026-12-17 18:33 — feat: add 8N1 UART receiver with one-byte bench
