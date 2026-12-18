@@ -12,15 +12,23 @@ module flash_word_engine_tb;
     wire [3:0] mark_idx;
     wire [7:0] mark_chr;
 
+    reg        tick;
+
+    localparam DOT_LEN  = 3;
+    localparam DASH_LEN = 7;
+    localparam GAP_LEN  = 4;
+    localparam TICK_PERIOD = 2;
+
     flash_word_engine #(
-        .DOT_LEN(3),
-        .DASH_LEN(7),
-        .GAP_LEN(4)
+        .DOT_LEN(DOT_LEN),
+        .DASH_LEN(DASH_LEN),
+        .GAP_LEN(GAP_LEN)
     ) uut (
         .clk(clk),
         .rst_n(rst_n),
         .start(start),
         .buoy_idx(buoy_idx),
+        .tick(tick),
         .busy(busy),
         .flash_on(flash_on),
         .done(done),
@@ -29,6 +37,23 @@ module flash_word_engine_tb;
     );
 
     always #1 clk = ~clk;
+
+    // Generate a periodic tick
+    reg [7:0] tick_div;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            tick <= 0;
+            tick_div <= 0;
+        end else begin
+            if (tick_div < TICK_PERIOD-1) begin
+                tick_div <= tick_div + 1;
+                tick <= 0;
+            end else begin
+                tick_div <= 0;
+                tick <= 1;
+            end
+        end
+    end
 
     // Print the marks as time diagrams
     task run_seq(input [2:0] idx, input [127:0] expect_str);
