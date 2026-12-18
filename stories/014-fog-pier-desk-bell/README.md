@@ -15,3 +15,4 @@ On a made-up fog pier, the night clerk used to keep six buoy flash codes in a pe
 - 2026-12-18 12:14 — feat: add small ROM for six invented buoy flash codes and names
 - 2026-12-18 13:50 — feat: add flash sequencer to emit on/off marks for buoy flash strings
 - 2026-12-18 14:47 — feat: add tick divider for proportional mark timing in flash_word_engine
+- 2026-12-18 17:40 — feat: add flash_word_lookup: accept buoy name, emit flash or miss pulse
