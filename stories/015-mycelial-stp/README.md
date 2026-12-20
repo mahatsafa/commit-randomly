@@ -1,0 +1,11 @@
+# Mycelial STP: Spanning Tree Protocol for Fungal Networks
+
+A subterranean fungal network simulator built in Zig to explore the IEEE 802.1D Spanning Tree Protocol. Spore nodes pass synthetic Bridge Protocol Data Units (BPDUs) through hyphae links to discover the network topology, elect root nodes, and block redundant loops to prevent nutrient broadcast storms.
+
+**Language:** Zig
+
+**Run:** zig build run
+
+## Progress log
+
+- 2026-12-19 22:31 — fix: prevent integer overflow panic during CRC8 bit shifts
