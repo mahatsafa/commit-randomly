@@ -1,5 +1,6 @@
 const std = @import("std");
 const crc8 = @import("crc8.zig");
+const bpdu = @import("bpdu.zig");
 
 pub const PREAMBLE_MAGIC: u16 = 0xFC7C;
 pub const MAX_PAYLOAD_SIZE: usize = 256;
@@ -59,6 +60,22 @@ pub const SporeFrame = struct {
         if (self.header.payload_len > MAX_PAYLOAD_SIZE) return false;
         return self.checksum == self.calculateChecksum();
     }
+
+    /// Utility: Create a BPDU frame for sending.
+    pub fn fromBPDU(src_id: u64, dst_id: u64, bpdu_msg: *const bpdu.BPDU) !SporeFrame {
+        var buf: [bpdu.BPDU.serializedLen()]u8 = undefined;
+        _ = try bpdu_msg.serialize(&buf);
+        return try SporeFrame.init(src_id, dst_id, .bpdu, buf[0..bpdu.BPDU.serializedLen()]);
+    }
+
+    /// Utility: If this frame contains a BPDU, parse it.
+    pub fn toBPDU(self: *const SporeFrame) !bpdu.BPDU {
+        if (self.header.msg_type != .bpdu)
+            return error.NotBPDU;
+        if (self.header.payload_len < bpdu.BPDU.serializedLen())
+            return error.PayloadTooSmall;
+        return bpdu.BPDU.deserialize(self.payload[0..self.header.payload_len]);
+    }
 };
 
 test "spore frame creation and validation" {
@@ -68,4 +85,26 @@ test "spore frame creation and validation" {
     try std.testing.expect(frame.isValid());
     try std.testing.expectEqual(@as(u16, @intCast(payload.len)), frame.header.payload_len);
     try std.testing.expectEqual(MessageType.nutrient, frame.header.msg_type);
+}
+
+test "spore frame BPDU encode/decode" {
+    var msg = bpdu.BPDU{
+        .protocol_id = 0,
+        .version = 0,
+        .bpdu_type = 0,
+        .flags = 0,
+        .root_id = 0xA,
+        .root_path_cost = 1,
+        .bridge_id = 0xB,
+        .port_id = 42,
+        .message_age_tenths = 15,
+        .max_age_tenths = 20,
+        .hello_time_tenths = 20,
+        .forward_delay_tenths = 35,
+    };
+    const f = try SporeFrame.fromBPDU(0x1, 0x2, &msg);
+    try std.testing.expect(f.isValid());
+    const decoded = try f.toBPDU();
+    try std.testing.expectEqual(msg.port_id, decoded.port_id);
+    try std.testing.expectEqual(msg.forward_delay_tenths, decoded.forward_delay_tenths);
 }
