@@ -1,6 +1,7 @@
 const std = @import("std");
 const crc8 = @import("crc8.zig");
 const spore_frame = @import("spore_frame.zig");
+const hypha_channel = @import("hypha_channel.zig");
 
 pub fn main() !void {
     const stdout = std.io.getStdOut().writer();
@@ -16,9 +17,19 @@ pub fn main() !void {
     try stdout.print("  Payload Len  : {d}\n", .{frame.header.payload_len});
     try stdout.print("  Checksum     : 0x{X:0>2}\n", .{frame.checksum});
     try stdout.print("  Frame Valid  : {}\n", .{frame.isValid()});
+
+    var channel = hypha_channel.HyphaChannel.init(1, 2, 2);
+    try channel.transmit(1, frame);
+    try stdout.print("\nTransmitted frame across HyphaChannel (delay=2 ticks).\n", .{});
+    try stdout.print("  Tick 0 receive attempt: {}\n", .{channel.receive(2) != null});
+    channel.tick();
+    channel.tick();
+    const recv = channel.receive(2);
+    try stdout.print("  Tick 2 receive attempt: {}\n", .{recv != null});
 }
 
 test {
     _ = crc8;
     _ = spore_frame;
+    _ = hypha_channel;
 }
