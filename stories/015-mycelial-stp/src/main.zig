@@ -44,6 +44,7 @@ pub fn main() !void {
         .root_path_cost = 0,
         .root_port = null,
         .last_sent_bpdu = null,
+        .timing = .{},
     }.buildBPDU(1);
 
     // Initial state: bridge sees itself as root
@@ -53,11 +54,19 @@ pub fn main() !void {
     var changed = bridge.receiveBPDU(1, remote_bpdu);
     try stdout.print("  After BPDU (root_id={d}): updated? {}\n", .{remote_bpdu.root_id, changed});
     try stdout.print("  Current root_id: {d} root_path_cost: {d} root_port: {?d}\n", .{bridge.root_id, bridge.root_path_cost, bridge.root_port});
-}
 
-test {
-    _ = crc8;
-    _ = spore_frame;
-    _ = hypha_channel;
-    _ = spore_bridge;
+    // DEMO: Port state machine transitions
+    try stdout.print("\nPort state machine demo (Listening->Learning->Forwarding):\n", .{});
+    var test_ports = [_]spore_bridge.PortInfo{
+        .{ .port_id = 3, .neighbor_bridge_id = 0x04, .state = .Listening, .path_cost = 1 },
+    };
+    var stp_bridge = spore_bridge.SporeBridge.init(0x77, test_ports[0..]);
+    stp_bridge.timing = .{ .forward_delay_tenths = 3 };
+    test_ports[0].resetState(.Listening, &stp_bridge.timing);
+    try stdout.print("  Tick 0: {s} (timer={d})\n", .{@tagName(test_ports[0].state), test_ports[0].listening_timer});
+    for (1..4) |tick| {
+        stp_bridge.tick();
+        try stdout.print("  Tick {d}: {s} (listen={d} learn={d})\n",
+            .{ tick, @tagName(test_ports[0].state), test_ports[0].listening_timer, test_ports[0].learning_timer });
+    }
 }
