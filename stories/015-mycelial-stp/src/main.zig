@@ -2,6 +2,7 @@ const std = @import("std");
 const crc8 = @import("crc8.zig");
 const spore_frame = @import("spore_frame.zig");
 const hypha_channel = @import("hypha_channel.zig");
+const spore_bridge = @import("spore_bridge.zig");
 
 pub fn main() !void {
     const stdout = std.io.getStdOut().writer();
@@ -26,10 +27,37 @@ pub fn main() !void {
     channel.tick();
     const recv = channel.receive(2);
     try stdout.print("  Tick 2 receive attempt: {}\n", .{recv != null});
+
+    // Demonstrate simple bridge election logic (step 4)
+    try stdout.print("\nRoot Bridge Election Demo:\n", .{});
+
+    var ports = [_]spore_bridge.PortInfo{
+        .{ .port_id = 1, .neighbor_bridge_id = 0x02, .state = .Listening, .path_cost = 4 },
+        .{ .port_id = 2, .neighbor_bridge_id = 0x03, .state = .Listening, .path_cost = 3 },
+    };
+    var bridge = spore_bridge.SporeBridge.init(0x01, ports[0..]);
+
+    const remote_bpdu = spore_bridge.SporeBridge{
+        .bridge_id = 0x02,
+        .ports = ports[0..1],
+        .root_id = 0x02,
+        .root_path_cost = 0,
+        .root_port = null,
+        .last_sent_bpdu = null,
+    }.buildBPDU(1);
+
+    // Initial state: bridge sees itself as root
+    try stdout.print("  Initial root_id: {d} root_path_cost: {d}\n", .{bridge.root_id, bridge.root_path_cost});
+
+    // Receive a BPDU with lower root_id (0x02 < 0x01 is false, so should not update)
+    var changed = bridge.receiveBPDU(1, remote_bpdu);
+    try stdout.print("  After BPDU (root_id={d}): updated? {}\n", .{remote_bpdu.root_id, changed});
+    try stdout.print("  Current root_id: {d} root_path_cost: {d} root_port: {?d}\n", .{bridge.root_id, bridge.root_path_cost, bridge.root_port});
 }
 
 test {
     _ = crc8;
     _ = spore_frame;
     _ = hypha_channel;
+    _ = spore_bridge;
 }
