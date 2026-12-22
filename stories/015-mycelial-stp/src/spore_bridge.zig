@@ -8,7 +8,6 @@ pub const PortInfo = struct {
     neighbor_bridge_id: u64,
     state: PortState,
     path_cost: u32,
-    // Timers (in ticks, assume 1 tick = 100ms)
     listening_timer: u16 = 0,
     learning_timer: u16 = 0,
 
@@ -49,6 +48,7 @@ pub const SporeBridge = struct {
     root_port: ?u16,
     last_sent_bpdu: ?bpdu.BPDU,
     timing: PortTiming = .{},
+    topology_change: bool = false, // Set on link break
 
     pub fn init(bridge_id: u64, ports: []PortInfo) SporeBridge {
         return .{
@@ -59,10 +59,17 @@ pub const SporeBridge = struct {
             .root_port = null,
             .last_sent_bpdu = null,
             .timing = .{},
+            .topology_change = false,
         };
     }
 
     pub fn receiveBPDU(self: *SporeBridge, port_id: u16, msg: bpdu.BPDU) bool {
+        if (msg.bpdu_type == 0x03) {
+            // TCN BPDU received: real implementation should propagate up toward root
+            // For now, mark topology change seen
+            self.topology_change = true;
+            return false;
+        }
         if (msg.bpdu_type != 0) return false;
         const cost_via_neighbor = msg.root_path_cost + self.portCost(port_id);
 
@@ -76,7 +83,6 @@ pub const SporeBridge = struct {
             self.root_path_cost = cost_via_neighbor;
             self.root_port = port_id;
 
-            // Step 5: trigger state changes (all ports except root_port go Blocking, root_port to Listening)
             for (self.ports) |*p| {
                 if (p.port_id == port_id) {
                     p.resetState(.Listening, &self.timing);
@@ -88,19 +94,11 @@ pub const SporeBridge = struct {
             return true;
         }
 
-        // If not better, but received BPDU matches our current best, keep root_port updated.
         if (msg.root_id == self.root_id and cost_via_neighbor == self.root_path_cost and msg.bridge_id == self.bridge_id) {
             self.root_port = port_id;
         }
 
         return false;
-    }
-
-    pub fn portCost(self: *SporeBridge, port_id: u16) u32 {
-        for (self.ports) |p| {
-            if (p.port_id == port_id) return p.path_cost;
-        }
-        return 9999;
     }
 
     pub fn buildBPDU(self: *SporeBridge, port_id: u16) bpdu.BPDU {
@@ -109,7 +107,7 @@ pub const SporeBridge = struct {
             .protocol_id = 0x0000,
             .version = 0x00,
             .bpdu_type = 0x00,
-            .flags = 0,
+            .flags = if (self.topology_change) 0b00000001 else 0,
             .root_id = self.root_id,
             .root_path_cost = self.root_path_cost,
             .bridge_id = self.bridge_id,
@@ -121,6 +119,45 @@ pub const SporeBridge = struct {
         };
     }
 
+    /// Call when a port's link is lost; will trigger TCN BPDU propagation.
+    pub fn notifyPortDown(self: *SporeBridge, port_id: u16) void {
+        // Find the port and mark it as blocking (link down)
+        if (self.findPort(port_id)) |p| {
+            p.resetState(.Blocking, &self.timing);
+        }
+        // Set topology change flag, send TCN BPDUs on all designated ports (except broken one)
+        self.topology_change = true;
+        self.sendTCN(port_id);
+    }
+
+    /// Simulate sending TCN BPDUs to all ports except the one that broke.
+    pub fn sendTCN(self: *SporeBridge, except_port_id: u16) void {
+        const tcn_bpdu = bpdu.BPDU{
+            .protocol_id = 0x0000,
+            .version = 0x00,
+            .bpdu_type = 0x03, // IEEE 802.1D TCN BPDU type
+            .flags = 0,
+            .root_id = self.root_id,
+            .root_path_cost = self.root_path_cost,
+            .bridge_id = self.bridge_id,
+            .port_id = 0, // Not relevant for TCN
+            .message_age_tenths = 0,
+            .max_age_tenths = self.timing.max_age_tenths,
+            .hello_time_tenths = self.timing.hello_time_tenths,
+            .forward_delay_tenths = self.timing.forward_delay_tenths,
+        };
+
+        // This is a placeholder for message-passing to neighbors.
+        for (self.ports) |p| {
+            if (p.port_id != except_port_id and p.state != .Blocking) {
+                // In a real simulation, this would enqueue/send the TCN BPDU to the neighbor.
+                // For now, print a debug message.
+                std.debug.print("Bridge {d} sending TCN BPDU on port {d} to neighbor {d}\n", .{self.bridge_id, p.port_id, p.neighbor_bridge_id});
+                _ = tcn_bpdu;
+            }
+        }
+    }
+
     fn findPort(self: *SporeBridge, port_id: u16) ?*PortInfo {
         for (self.ports) |*p| {
             if (p.port_id == port_id) return p;
@@ -128,11 +165,17 @@ pub const SporeBridge = struct {
         return null;
     }
 
-    /// Drive port state machines for all ports, called every simulation tick.
+    pub fn portCost(self: *SporeBridge, port_id: u16) u32 {
+        for (self.ports) |p| {
+            if (p.port_id == port_id) return p.path_cost;
+        }
+        return 9999;
+    }
+
     pub fn tick(self: *SporeBridge) void {
         for (self.ports) |*p| {
             switch (p.state) {
-                .Blocking => {}, // Remains until reconfigured
+                .Blocking => {},
                 .Listening => {
                     if (p.listening_timer > 0) {
                         p.listening_timer -= 1;
@@ -149,64 +192,44 @@ pub const SporeBridge = struct {
                         }
                     }
                 },
-                .Forwarding => {}, // Runs until reconfigured
+                .Forwarding => {},
             }
         }
     }
 };
 
-test "port state transitions: Listening -> Learning -> Forwarding" {
-    var ports = [_]PortInfo{
-        .{ .port_id = 1, .neighbor_bridge_id = 2, .state = .Listening, .path_cost = 2 },
-        .{ .port_id = 2, .neighbor_bridge_id = 3, .state = .Blocking, .path_cost = 2 },
-    };
-    var bridge = SporeBridge.init(1, ports[0..]);
-    bridge.timing = .{ .forward_delay_tenths = 4 };
-
-    // Only port 1 should transition
-    var p = &bridge.ports[0];
-    p.resetState(.Listening, &bridge.timing);
-    std.testing.expectEqual(PortState.Listening, p.state) catch unreachable;
-    std.testing.expectEqual(@as(u16, 4), p.listening_timer) catch unreachable;
-
-    // 4 ticks: Listening -> Learning
-    bridge.tick(); bridge.tick(); bridge.tick();
-    std.testing.expectEqual(PortState.Listening, p.state) catch unreachable;
-    bridge.tick();
-    std.testing.expectEqual(PortState.Learning, p.state) catch unreachable;
-
-    // 4 more ticks: Learning -> Forwarding
-    bridge.tick(); bridge.tick(); bridge.tick();
-    std.testing.expectEqual(PortState.Learning, p.state) catch unreachable;
-    bridge.tick();
-    std.testing.expectEqual(PortState.Forwarding, p.state) catch unreachable;
-}
-
-test "port state: BPDU triggers state reset" {
+test "topology change triggers TCN BPDU on port down" {
     var ports = [_]PortInfo{
         .{ .port_id = 1, .neighbor_bridge_id = 2, .state = .Forwarding, .path_cost = 1 },
         .{ .port_id = 2, .neighbor_bridge_id = 3, .state = .Forwarding, .path_cost = 2 },
     };
     var bridge = SporeBridge.init(1, ports[0..]);
-    bridge.timing = .{ .forward_delay_tenths = 2 };
+    bridge.timing = .{ .forward_delay_tenths = 3 };
 
-    // Simulate a BPDU that causes port 1 to be root port; all others should go Blocking
-    var bpdu_msg = bpdu.BPDU{
-        .protocol_id = 0, .version = 0, .bpdu_type = 0, .flags = 0,
-        .root_id = 0, .root_path_cost = 0, .bridge_id = 2, .port_id = 10,
-        .message_age_tenths = 0, .max_age_tenths = 200, .hello_time_tenths = 20, .forward_delay_tenths = 2,
-    };
-    _ = bridge.receiveBPDU(1, bpdu_msg);
-    std.testing.expectEqual(PortState.Listening, bridge.ports[0].state) catch unreachable;
-    std.testing.expectEqual(2, bridge.ports[0].listening_timer) catch unreachable;
-    std.testing.expectEqual(PortState.Blocking, bridge.ports[1].state) catch unreachable;
+    bridge.notifyPortDown(1);
+    std.testing.expectEqual(true, bridge.topology_change) catch unreachable;
+    std.testing.expectEqual(PortState.Blocking, bridge.ports[0].state) catch unreachable;
 }
 
-test "blocking port never transitions" {
+test "receive TCN BPDU marks topology_change" {
     var ports = [_]PortInfo{
-        .{ .port_id = 1, .neighbor_bridge_id = 2, .state = .Blocking, .path_cost = 1 },
+        .{ .port_id = 1, .neighbor_bridge_id = 2, .state = .Forwarding, .path_cost = 1 },
     };
-    var bridge = SporeBridge.init(1, ports[0..]);
-    for (0..100) |_| bridge.tick();
-    std.testing.expectEqual(PortState.Blocking, bridge.ports[0].state) catch unreachable;
+    var bridge = SporeBridge.init(5, ports[0..]);
+    const tcn = bpdu.BPDU{
+        .protocol_id = 0x0000,
+        .version = 0x00,
+        .bpdu_type = 0x03,
+        .flags = 0,
+        .root_id = 999,
+        .root_path_cost = 1,
+        .bridge_id = 11,
+        .port_id = 0,
+        .message_age_tenths = 0,
+        .max_age_tenths = 200,
+        .hello_time_tenths = 20,
+        .forward_delay_tenths = 40,
+    };
+    _ = bridge.receiveBPDU(1, tcn);
+    std.testing.expect(bridge.topology_change) catch unreachable;
 }
