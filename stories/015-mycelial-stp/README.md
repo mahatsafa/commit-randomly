@@ -14,3 +14,4 @@ A subterranean fungal network simulator built in Zig to explore the IEEE 802.1D 
 - 2026-12-21 21:39 — feat: implement root bridge election logic for fungal STP nodes
 - 2026-12-22 13:02 — feat: implement STP port state machine with timers and transitions
 - 2026-12-22 20:34 — feat: detect link break and propagate Topology Change Notification BPDU
+- 2026-12-23 14:07 — feat: nutrient flood router demo for broadcast storm with/without STP

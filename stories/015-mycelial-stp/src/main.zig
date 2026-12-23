@@ -3,6 +3,7 @@ const crc8 = @import("crc8.zig");
 const spore_frame = @import("spore_frame.zig");
 const hypha_channel = @import("hypha_channel.zig");
 const spore_bridge = @import("spore_bridge.zig");
+const flood_router = @import("flood_router.zig");
 
 pub fn main() !void {
     const stdout = std.io.getStdOut().writer();
@@ -68,5 +69,65 @@ pub fn main() !void {
         stp_bridge.tick();
         try stdout.print("  Tick {d}: {s} (listen={d} learn={d})\n",
             .{ tick, @tagName(test_ports[0].state), test_ports[0].listening_timer, test_ports[0].learning_timer });
+    }
+
+    // DEMO: Nutrient flood, with and without STP (step 7)
+    try stdout.print("\nNutrient Flood Broadcast Storm Demo:\n", .{});
+
+    // Build small triangle mesh with and without STP
+    var flood = flood_router.FloodRouter.init();
+    const idA: u64 = 100;
+    const idB: u64 = 200;
+    const idC: u64 = 300;
+    const a = flood.addNode(idA);
+    const b = flood.addNode(idB);
+    const c = flood.addNode(idC);
+
+    var cab = hypha_channel.HyphaChannel.init(idA, idB, 0);
+    var cbc = hypha_channel.HyphaChannel.init(idB, idC, 0);
+    var cca = hypha_channel.HyphaChannel.init(idC, idA, 0);
+    flood.connect(a, b, &cab);
+    flood.connect(b, c, &cbc);
+    flood.connect(c, a, &cca);
+
+    // All ports forwarding (no STP = storm)
+    try stdout.print("  [NO STP] Flooding nutrient from node A (should loop)\n", .{});
+    const nframe = try spore_frame.SporeFrame.init(idA, 0xFFFFFFFFFFFFFFFF, .nutrient, "GLUCOSE");
+    flood.last_seen_frame_id = [_]u64{0} ** flood_router.MAX_NODES;
+    flood.floodNutrient(a, null, nframe, false);
+    flood.tick();
+    var gpa = std.heap.page_allocator;
+    var received = try flood.pollReceivedFrames(gpa);
+    for (received) |r| {
+        try stdout.print("    Node {} received nutrient frame (checksum=0x{X})\n", .{flood.node_ids[r.dst_idx], r.frame.checksum});
+    }
+
+    // Simulate STP: block link from A->C
+    var f_portsA = [_]spore_bridge.PortInfo{
+        .{ .port_id = 1, .neighbor_bridge_id = idB, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 2, .neighbor_bridge_id = idC, .state = .Blocking, .path_cost = 1 },
+    };
+    var f_portsB = [_]spore_bridge.PortInfo{
+        .{ .port_id = 1, .neighbor_bridge_id = idA, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 2, .neighbor_bridge_id = idC, .state = .Forwarding, .path_cost = 1 },
+    };
+    var f_portsC = [_]spore_bridge.PortInfo{
+        .{ .port_id = 1, .neighbor_bridge_id = idB, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 2, .neighbor_bridge_id = idA, .state = .Forwarding, .path_cost = 1 },
+    };
+    var f_bridgeA = spore_bridge.SporeBridge.init(idA, f_portsA[0..]);
+    var f_bridgeB = spore_bridge.SporeBridge.init(idB, f_portsB[0..]);
+    var f_bridgeC = spore_bridge.SporeBridge.init(idC, f_portsC[0..]);
+    flood.attachBridge(a, &f_bridgeA);
+    flood.attachBridge(b, &f_bridgeB);
+    flood.attachBridge(c, &f_bridgeC);
+
+    flood.last_seen_frame_id = [_]u64{0} ** flood_router.MAX_NODES;
+    try stdout.print("  [WITH STP] Flooding nutrient from node A (should NOT loop)\n", .{});
+    flood.floodNutrient(a, null, nframe, true);
+    flood.tick();
+    received = try flood.pollReceivedFrames(gpa);
+    for (received) |r| {
+        try stdout.print("    Node {} received nutrient frame (checksum=0x{X})\n", .{flood.node_ids[r.dst_idx], r.frame.checksum});
     }
 }
