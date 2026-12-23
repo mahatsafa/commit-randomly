@@ -13,3 +13,4 @@
 - [Quantum Metaphor Unit Converter](011-quantum-metaphor-unit-converter/) — C++, finished 2026-12-14
 - [Spiral Poet: A Forth Command-line Mandala Generator](012-spiral-poet/) — Forth, finished 2026-12-16
 - [Baudot Ribbon](013-baudot-ribbon/) — OCaml, finished 2026-12-17
+- [Mycelial STP: Spanning Tree Protocol for Fungal Networks](015-mycelial-stp/) — Zig, finished 2026-12-23

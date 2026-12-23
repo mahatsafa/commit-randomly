@@ -4,6 +4,7 @@ const spore_frame = @import("spore_frame.zig");
 const hypha_channel = @import("hypha_channel.zig");
 const spore_bridge = @import("spore_bridge.zig");
 const flood_router = @import("flood_router.zig");
+const ascii_visualizer = @import("ascii_visualizer.zig");
 
 pub fn main() !void {
     const stdout = std.io.getStdOut().writer();
@@ -130,4 +131,62 @@ pub fn main() !void {
     for (received) |r| {
         try stdout.print("    Node {} received nutrient frame (checksum=0x{X})\n", .{flood.node_ids[r.dst_idx], r.frame.checksum});
     }
+
+    // ===== ASCII Topology Visualizer DEMO =====
+    try stdout.print("\nASCII Topology Visualizer Demo (6-node mesh):\n", .{});
+    var alloc = std.heap.page_allocator;
+    var topo = try ascii_visualizer.buildExampleMesh(alloc);
+
+    // Simulate bridges on all nodes, with some links blocked (STP)
+    var portsA = [_]spore_bridge.PortInfo{
+        .{ .port_id = 1, .neighbor_bridge_id = 11, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 2, .neighbor_bridge_id = 15, .state = .Forwarding, .path_cost = 1 },
+    };
+    var portsB = [_]spore_bridge.PortInfo{
+        .{ .port_id = 1, .neighbor_bridge_id = 10, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 2, .neighbor_bridge_id = 12, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 3, .neighbor_bridge_id = 13, .state = .Blocking, .path_cost = 1 },
+    };
+    var portsC = [_]spore_bridge.PortInfo{
+        .{ .port_id = 1, .neighbor_bridge_id = 11, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 2, .neighbor_bridge_id = 13, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 3, .neighbor_bridge_id = 14, .state = .Forwarding, .path_cost = 1 },
+    };
+    var portsD = [_]spore_bridge.PortInfo{
+        .{ .port_id = 1, .neighbor_bridge_id = 12, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 2, .neighbor_bridge_id = 14, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 3, .neighbor_bridge_id = 11, .state = .Blocking, .path_cost = 1 },
+        .{ .port_id = 4, .neighbor_bridge_id = 15, .state = .Forwarding, .path_cost = 1 },
+    };
+    var portsE = [_]spore_bridge.PortInfo{
+        .{ .port_id = 1, .neighbor_bridge_id = 13, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 2, .neighbor_bridge_id = 15, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 3, .neighbor_bridge_id = 12, .state = .Forwarding, .path_cost = 1 },
+    };
+    var portsF = [_]spore_bridge.PortInfo{
+        .{ .port_id = 1, .neighbor_bridge_id = 14, .state = .Forwarding, .path_cost = 1 },
+        .{ .port_id = 2, .neighbor_bridge_id = 10, .state = .Forwarding, .path_cost = 1 },
+    };
+    var bridgeA = spore_bridge.SporeBridge.init(10, portsA[0..]);
+    var bridgeB = spore_bridge.SporeBridge.init(11, portsB[0..]);
+    var bridgeC = spore_bridge.SporeBridge.init(12, portsC[0..]);
+    var bridgeD = spore_bridge.SporeBridge.init(13, portsD[0..]);
+    var bridgeE = spore_bridge.SporeBridge.init(14, portsE[0..]);
+    var bridgeF = spore_bridge.SporeBridge.init(15, portsF[0..]);
+    topo.nodes[0].bridge = &bridgeA;
+    topo.nodes[1].bridge = &bridgeB;
+    topo.nodes[2].bridge = &bridgeC;
+    topo.nodes[3].bridge = &bridgeD;
+    topo.nodes[4].bridge = &bridgeE;
+    topo.nodes[5].bridge = &bridgeF;
+
+    try stdout.print("  STP enabled (blocked = 'x'):\n", .{});
+    try ascii_visualizer.asciiRender(&topo, stdout, false);
+
+    // Now, set all ports to forwarding and highlight loops ("storm" case)
+    for (topo.nodes) |*n| if (n.bridge) |b| for (b.ports) |*p| p.state = .Forwarding;
+    try stdout.print("  STP disabled (loops = '='):\n", .{});
+    try ascii_visualizer.asciiRender(&topo, stdout, true);
+
+    // Note: further CLI features and dynamic simulation to come.
 }
