@@ -23,14 +23,19 @@
   [root]
   (z/zipper network-branch? network-children make-network-node root))
 
+(defn node-header
+  "Metadata map at the head of a network vector, or the node when it is already a map."
+  [node]
+  (cond
+    (vector? node) (first node)
+    (map? node) node
+    :else nil))
+
 (defn node-meta
   "Extracts the metadata map of the current zipper node."
   [loc]
   (when loc
-    (let [node (z/node loc)]
-      (if (vector? node)
-        (first node)
-        node))))
+    (node-header (z/node loc))))
 
 (defn station?
   "Returns true if zipper location is at a station node."
@@ -57,14 +62,15 @@
          (not-any? #(= (:type (first %)) :junction) children))))
 
 (defn find-junctions-by-station-name
-  "Returns a sequence of zipper locations at isolated junctions underneath a station
-   with the given ID, using depth-first traversal."
+  "Returns zipper locations of junction nodes that directly contain a child
+   with the given station id, using depth-first traversal."
   [zloc station-id]
   (letfn [(dfs [loc acc]
             (if (z/end? loc)
               acc
-              (let [acc' (if (and (isolated-junction? loc)
-                                  (some #(= station-id (:id (first %))) (z/children (z/up loc))))
+              (let [acc' (if (and (junction? loc)
+                                  (some #(= station-id (:id (first %)))
+                                        (z/children loc)))
                            (conj acc loc)
                            acc)]
                 (recur (z/next loc) acc'))))]
@@ -80,3 +86,78 @@
               (and (station? loc) (= (node-id loc) station-id)) loc
               :else (recur (z/next loc))))]
     (advance zloc)))
+
+(defn node-pressure
+  "Returns the :pressure number on the current zipper node, or nil."
+  [loc]
+  (when loc
+    (:pressure (node-meta loc))))
+
+(defn path-nodes
+  "Nodes from the zipper root to loc, inclusive.
+   Ancestors come from clojure.zip/path; the current node is appended."
+  [loc]
+  (when loc
+    (conj (vec (z/path loc)) (z/node loc))))
+
+(defn pressure-profile
+  "Accumulator scan of pressure loss along the zipper path to loc.
+   Each entry is {:id :pressure :loss}. :loss is the running sum of
+   parent-minus-child drops from the root through that node.
+   The root entry always has a loss of 0.0. When a node omits
+   :pressure, the previous numeric reading is carried forward so a
+   later hop still measures loss against the last known value."
+  [loc]
+  (when loc
+    (loop [nodes (path-nodes loc)
+           prev-p nil
+           acc 0.0
+           out []]
+      (if (seq nodes)
+        (let [header (node-header (first nodes))
+              p (:pressure header)
+              step (if (and (number? prev-p) (number? p))
+                     (- prev-p p)
+                     0.0)
+              acc' (+ acc step)]
+          (recur (rest nodes)
+                 (if (number? p) p prev-p)
+                 acc'
+                 (conj out {:id (:id header)
+                            :pressure p
+                            :loss acc'})))
+        out))))
+
+(defn accumulated-pressure-loss
+  "Total pressure loss from the tube root to this location."
+  [loc]
+  (or (some-> (pressure-profile loc) peek :loss) 0.0))
+
+(defn leaf-node?
+  "True when loc is a terminal tube node (no child branches)."
+  [loc]
+  (and loc
+       (not (z/end? loc))
+       (or (not (z/branch? loc))
+           (empty? (z/children loc)))))
+
+(defn scan-leaf-pressure-losses
+  "Depth-first walk from zloc. For every leaf, records the zipper
+   path and the accumulated pressure loss from the root.
+   Returns a vector of {:id :type :pressure :loss :path}."
+  [zloc]
+  (loop [loc zloc
+         acc []]
+    (cond
+      (nil? loc) acc
+      (z/end? loc) acc
+      :else
+      (recur (z/next loc)
+             (if (leaf-node? loc)
+               (conj acc {:id (node-id loc)
+                          :type (:type (node-meta loc))
+                          :pressure (node-pressure loc)
+                          :loss (accumulated-pressure-loss loc)
+                          :path (mapv #(:id (node-header %))
+                                      (path-nodes loc))})
+               acc)))))

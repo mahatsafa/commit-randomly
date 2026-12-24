@@ -10,3 +10,4 @@ Engineers at the Grand Central Pneumatic Transit Depot rely on a terminal interf
 
 - 2026-12-23 22:26 — feat: implement custom tube network zipper and navigation tests
 - 2026-12-24 10:15 — feat: add junction query and traversal for isolated stations
+- 2026-12-24 14:46 — feat: accumulate pressure loss along zipper paths
