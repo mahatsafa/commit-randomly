@@ -1,0 +1,11 @@
+# PneumoZip: Clojure Zipper Learning Journal for Pneumatic Tube Dispatch
+
+Engineers at the Grand Central Pneumatic Transit Depot rely on a terminal interface to audit and refactor aging copper tube networks. This learning journal explores functional tree manipulation using clojure.zip by building a command-line inspector for tube network topographies, air-pressure balancing, and canister routing.
+
+**Language:** Clojure
+
+**Run:** clj -M:run --file samples/central.edn --inspect 'Junction-B'
+
+## Progress log
+
+- 2026-12-23 22:26 — feat: implement custom tube network zipper and navigation tests
