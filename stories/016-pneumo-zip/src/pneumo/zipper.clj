@@ -161,3 +161,37 @@
                           :path (mapv #(:id (node-header %))
                                       (path-nodes loc))})
                acc)))))
+
+(defn update-node-meta
+  "Updates the metadata map header of the current zipper node using f and args."
+  [loc f & args]
+  (when loc
+    (z/edit loc (fn [node]
+                  (if (vector? node)
+                    (into [(apply f (first node) args)] (rest node))
+                    (apply f node args))))))
+
+(defn replace-node
+  "Replaces the entire node at the current zipper location with new-node."
+  [loc new-node]
+  (when loc
+    (z/replace loc new-node)))
+
+(defn append-child-node
+  "Appends a new child node to the end of the current branch node's children."
+  [loc new-child]
+  (when (and loc (z/branch? loc))
+    (z/append-child loc new-child)))
+
+(defn splice-subtree
+  "Splices a new subtree or node into the current zipper location, replacing
+   the existing subtree at loc."
+  [loc new-subtree]
+  (replace-node loc new-subtree))
+
+(defn remove-node
+  "Removes the node at the current location and returns the zipper location of
+   the node that would be visited next."
+  [loc]
+  (when loc
+    (z/remove loc)))

@@ -157,3 +157,42 @@
                :loss 0.0
                :path ["only"]}]
              (pz/scan-leaf-pressure-losses zloc))))))
+
+(deftest test-node-mutations
+  (testing "update-node-meta modifies target metadata map"
+    (let [zloc (pz/network-zip sample-network)
+          st-loc (pz/find-station zloc "station-101")
+          updated (pz/update-node-meta st-loc assoc :pressure 98.0)
+          root (z/root updated)]
+      (is (= 98.0 (:pressure (pz/node-header (first (second (second root)))))))))
+
+  (testing "replace-node replaces target location node"
+    (let [zloc (pz/network-zip sample-network)
+          st-loc (pz/find-station zloc "station-102")
+          replaced (pz/replace-node st-loc [{:id "station-102-v2" :type :station :pressure 94.0}])
+          root (z/root replaced)]
+      (is (= "station-102-v2" (:id (first (nth root 2)))))))
+
+  (testing "append-child-node adds child to branch"
+    (let [zloc (pz/network-zip sample-network)
+          j-loc (z/down zloc)
+          appended (pz/append-child-node j-loc [{:id "station-101-b" :type :station :pressure 89.0}])
+          root (z/root appended)]
+      (is (= 3 (count (second root))))
+      (is (= "station-101-b" (:id (first (nth (second root) 2)))))))
+
+  (testing "splice-subtree replaces subtree safely"
+    (let [zloc (pz/network-zip sample-network)
+          st-loc (pz/find-station zloc "station-202")
+          new-sub [{:id "junction-delta" :type :junction :pressure 91.0}
+                   [{:id "station-202-a" :type :station :pressure 88.0}]]
+          spliced (pz/splice-subtree st-loc new-sub)
+          root (z/root spliced)]
+      (is (= "junction-delta" (:id (first (nth (nth root 3) 2)))))))
+
+  (testing "remove-node removes location and reflects in root"
+    (let [zloc (pz/network-zip sample-network)
+          st-loc (pz/find-station zloc "station-102")
+          removed (pz/remove-node st-loc)
+          root (z/root removed)]
+      (is (= 3 (count root))))))
