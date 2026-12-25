@@ -2,7 +2,9 @@
   (:require [clojure.tools.cli :refer [parse-opts]]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
-            [pneumo.zipper :as pz])
+            [clojure.string :as str]
+            [pneumo.zipper :as pz]
+            [pneumo.sim :as psim])
   (:gen-class))
 
 (def cli-options
@@ -14,6 +16,10 @@
     :default "table"
     :parse-fn #(keyword %)
     :validate [#{:edn :table} "Must be edn or table."]]
+   ["-t" "--trace FROM,TO" "Trace canister delivery: station1,station2"
+    :parse-fn #(str/split % #",")
+    :validate [(fn [v] (and (vector? v) (= 2 (count v)))) "Specify two comma-separated station IDs."]]
+   ["-a" "--animate" "Animate canister tracing (default: true)."]
    ["-h" "--help" "Print this help and exit."]])
 
 (defn usage [options-summary]
@@ -23,7 +29,8 @@
        "\n"
        "Examples:\n"
        "  pneumo-zip -f depot.edn -o edn\n"
-       "  pneumo-zip --file depot.edn --output table\n"))
+       "  pneumo-zip --file depot.edn --output table\n"
+       "  pneumo-zip -f depot.edn --trace station-101,station-202\n"))
 
 (defn error-msg [errors]
   (str "Errors:\n" (clojure.string/join \newline errors) "\n"))
@@ -54,6 +61,9 @@
                            (clojure.string/join "→" path)))))
       (prn leaves))))
 
+(defn run-trace [network from-id to-id opts]
+  (psim/trace-delivery! network from-id to-id opts))
+
 (defn -main [& args]
   (let [{:keys [options arguments errors summary]} (parse-opts args cli-options)]
     (cond
@@ -63,6 +73,9 @@
       :else
       (try
         (let [network (read-network-edn (:file options))]
-          (print-network-summary network (:output options)))
+          (if-let [[from-id to-id] (:trace options)]
+            (let [opts {:animate? (boolean (:animate options))}]
+              (run-trace network from-id to-id opts))
+            (print-network-summary network (:output options))))
         (catch Exception e
           (exit 1 (str "Failed to read or process '" (:file options) "':\n" (.getMessage e))))))))
