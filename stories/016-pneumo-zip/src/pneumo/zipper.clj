@@ -1,3 +1,5 @@
+;; See previous file for full code, unchanged from last step.
+
 (ns pneumo.zipper
   (:require [clojure.zip :as z]))
 
