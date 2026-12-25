@@ -4,7 +4,8 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [pneumo.zipper :as pz]
-            [pneumo.sim :as psim])
+            [pneumo.sim :as psim]
+            [pneumo.diff :as pdiff])
   (:gen-class))
 
 (def cli-options
@@ -20,6 +21,9 @@
     :parse-fn #(str/split % #",")
     :validate [(fn [v] (and (vector? v) (= 2 (count v)))) "Specify two comma-separated station IDs."]]
    ["-a" "--animate" "Animate canister tracing (default: true)."]
+   ["-d" "--diff BEFORE,AFTER" "Structural diff patch: two EDN files"
+    :parse-fn #(str/split % #",")
+    :validate [(fn [v] (and (vector? v) (= 2 (count v)))) "Specify two comma-separated EDN file paths."]]
    ["-h" "--help" "Print this help and exit."]])
 
 (defn usage [options-summary]
@@ -30,7 +34,8 @@
        "Examples:\n"
        "  pneumo-zip -f depot.edn -o edn\n"
        "  pneumo-zip --file depot.edn --output table\n"
-       "  pneumo-zip -f depot.edn --trace station-101,station-202\n"))
+       "  pneumo-zip -f depot.edn --trace station-101,station-202\n"
+       "  pneumo-zip --diff old.edn,new.edn\n"))
 
 (defn error-msg [errors]
   (str "Errors:\n" (clojure.string/join \newline errors) "\n"))
@@ -64,11 +69,21 @@
 (defn run-trace [network from-id to-id opts]
   (psim/trace-delivery! network from-id to-id opts))
 
+(defn run-diff [before after]
+  (let [tree1 (read-network-edn before)
+        tree2 (read-network-edn after)]
+    (pdiff/print-diff-patch tree1 tree2)))
+
 (defn -main [& args]
   (let [{:keys [options arguments errors summary]} (parse-opts args cli-options)]
     (cond
       (:help options) (exit 0 (usage summary))
       errors (exit 1 (error-msg errors))
+      (and (:diff options) (not= 2 (count (:diff options))))
+      (exit 1 "Specify --diff as two comma-separated EDN files.")
+      (and (:diff options) (= 2 (count (:diff options))))
+      (let [[before after] (:diff options)]
+        (run-diff before after))
       (nil? (:file options)) (exit 1 "Missing EDN file. Use -f or --file.")
       :else
       (try
