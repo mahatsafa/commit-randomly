@@ -14,3 +14,4 @@
 - [Spiral Poet: A Forth Command-line Mandala Generator](012-spiral-poet/) — Forth, finished 2026-12-16
 - [Baudot Ribbon](013-baudot-ribbon/) — OCaml, finished 2026-12-17
 - [Mycelial STP: Spanning Tree Protocol for Fungal Networks](015-mycelial-stp/) — Zig, finished 2026-12-23
+- [PneumoZip: Clojure Zipper Learning Journal for Pneumatic Tube Dispatch](016-pneumo-zip/) — Clojure, finished 2026-12-25
