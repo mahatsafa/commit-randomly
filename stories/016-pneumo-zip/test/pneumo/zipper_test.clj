@@ -196,3 +196,33 @@
           removed (pz/remove-node st-loc)
           root (z/root removed)]
       (is (= 3 (count root))))))
+
+(deftest test-pressure-balancing
+  (testing "no booster inserted when losses are below threshold"
+    (let [zloc (pz/network-zip sample-network)
+          [root boosters] (pz/balance-pressure zloc 999.0)]
+      (is (= (z/root zloc) root))
+      (is (empty? boosters))))
+
+  (testing "booster inserted for high-loss leaf"
+    (let [zloc (pz/network-zip sample-network)
+          [root boosters] (pz/balance-pressure zloc 13.0)] ; station-202 (loss 14.0)
+      (is (= 1 (count boosters)))
+      (let [booster-info (first boosters)]
+        (is (= "station-202" (last (:path booster-info))))
+        (is (= :booster (:type (:booster booster-info)))))
+      ; verify structure: booster is parent of station-202
+      (let [jbeta (nth root 3)
+            children (rest jbeta)
+            station-202-branch (some #(when (= "junction-boost-junction-beta-station-202"
+                                              (:id (first %))) %) children)]
+        (is station-202-branch)
+        (let [booster (first (second station-202-branch))]
+          (is (= :booster (:type booster)))))))
+
+  (testing "multiple boosters inserted for all leaves over limit"
+    (let [zloc (pz/network-zip sample-network)
+          [root boosters] (pz/balance-pressure zloc 12.0)]
+      (is (>= (count boosters) 1))
+      (let [booster-ids (map #(-> % :booster :id) boosters)]
+        (is (some #(re-find #"booster-junction-beta-station-201" %) booster-ids))))))

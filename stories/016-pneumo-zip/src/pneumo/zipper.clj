@@ -195,3 +195,81 @@
   [loc]
   (when loc
     (z/remove loc)))
+
+;; --- Automatic Pressure Balancing ---
+
+(def default-booster
+  {:type :booster
+   :pressure 5.0
+   :id nil}) ; id set at insertion time
+
+(defn make-booster
+  "Create a pressure booster node. Accepts parent and child node IDs and a numeric boost."
+  [{:keys [parent-id child-id boost id]}]
+  [{:type :booster
+    :id (or id (str "booster-" parent-id "-" child-id))
+    :pressure boost}])
+
+(defn high-loss-branches
+  "Returns a vector of maps for each branch whose pressure drop to leaf exceeds threshold.
+   Each entry is {:path node-path :leaf-loss n :leaf-id s}"
+  [zloc threshold]
+  (->> (scan-leaf-pressure-losses zloc)
+       (filter #(>= (:loss %) threshold))))
+
+(defn booster-insertion-point
+  "Given root zipper and a leaf node path vector (IDs), returns a zipper location for
+   safe booster insertion: before the leaf node, as its parent if possible."
+  [zloc path]
+  (loop [loc zloc
+         ids (seq (rest path))] ; skip root, want parent of leaf
+    (if (or (nil? loc) (empty? ids))
+      loc
+      (let [child-loc (z/down loc)
+            id (first ids)
+            next-loc (loop [cl child-loc]
+                       (cond
+                         (nil? cl) nil
+                         (= id (:id (node-meta cl))) cl
+                         :else (recur (z/right cl))))]
+        (recur next-loc (rest ids))))))
+
+(defn insert-booster-at
+  "Insert a booster node as a parent of the given leaf. Replaces the original
+   leaf with a new junction whose only child is a booster, then the original node.
+   Returns the updated zipper location at the booster."
+  [zloc booster-node]
+  (let [leaf-node (z/node zloc)
+        parent-loc (z/up zloc)
+        parent-node (z/node parent-loc)
+        ; New subtree: parent keeps metadata, children: all except orig leaf + new junction
+        new-junction-id (str "junction-boost-" (:id (node-meta parent-loc)) "-" (:id (node-meta zloc)))
+        new-junction [{:id new-junction-id :type :junction}
+                      (into [booster-node leaf-node] [])]
+        ; Replace leaf with new junction
+        replaced (z/replace zloc new-junction)]
+    (z/down replaced))) ; position at new junction's first child (booster)
+
+(defn balance-pressure
+  "Scans for leaves with pressure loss exceeding threshold and inserts boosters.
+   Returns the root of the new network and a vector of inserted booster locations."
+  ([zloc threshold]
+   (balance-pressure zloc threshold default-booster))
+  ([zloc threshold booster-spec]
+   (loop [zloc* zloc
+          inserted []]
+     (let [lossy (high-loss-branches zloc* threshold)]
+       (if (empty? lossy)
+         [(z/root zloc*) inserted]
+         (let [{:keys [path loss leaf-id]} (first lossy)
+               parent-id (last (butlast path))
+               child-id (last path)
+               insertion-loc (booster-insertion-point zloc* path)
+               booster (make-booster {:parent-id parent-id
+                                      :child-id child-id
+                                      :boost (:pressure booster-spec)
+                                      :id (str "booster-" parent-id "-" child-id)}) 
+               ; Move to leaf, insert booster as parent
+               leaf-loc (booster-insertion-point zloc* path)
+               updated-loc (insert-booster-at leaf-loc booster)]
+           (recur updated-loc (conj inserted {:path path :booster booster}))))))))
