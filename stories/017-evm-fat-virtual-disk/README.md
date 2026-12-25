@@ -1,0 +1,11 @@
+# EVM-FAT: Tabel Alokasi Klaster Berkas Virtual
+
+Sistem ini mereplikasi logika File Allocation Table (FAT) klasik di atas Ethereum Virtual Machine untuk mengelola berkas terfragmentasi dalam blok memori terdistribusi. Setiap tahap mengeksplorasi konsep Solidity modern mulai dari struktur data rantai klaster, kontrol akses POSIX, hingga optimasi inline assembly Yul.
+
+**Language:** Solidity
+
+**Run:** npx hardhat test
+
+## Progress log
+
+- 2026-12-25 16:12 — feat: initialize virtual FAT entry structures and cluster table storage
