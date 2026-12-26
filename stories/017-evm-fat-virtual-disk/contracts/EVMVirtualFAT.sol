@@ -38,6 +38,11 @@ contract EVMVirtualFAT {
     error ClusterOutOfBounds(uint32 clusterId);
     error ClusterAlreadyAllocated(uint32 clusterId);
 
+    // Events for audit trail and off-chain indexing
+    event FileCreated(bytes32 indexed key, string name, uint32 permissions, address owner, uint64 createdAt);
+    event FileClusterChainAllocated(bytes32 indexed key, uint32[] clusterIds, uint32 totalLength, address operator);
+    event ClusterEntrySet(uint32 indexed clusterId, uint32 nextCluster, uint32 dataOffset, uint32 dataLength, bool isAllocated, address operator);
+
     constructor(uint32 _totalClusters) {
         totalClusters = _totalClusters;
     }
@@ -76,6 +81,7 @@ contract EVMVirtualFAT {
             exists: true,
             owner: msg.sender
         });
+        emit FileCreated(key, fileName, permissions, msg.sender, uint64(block.timestamp));
     }
 
     function setClusterEntry(
@@ -95,6 +101,14 @@ contract EVMVirtualFAT {
             dataLength: dataLength,
             isAllocated: isAllocated
         });
+        emit ClusterEntrySet(
+            clusterId,
+            nextCluster,
+            dataOffset,
+            dataLength,
+            isAllocated,
+            msg.sender
+        );
     }
 
     function allocateClusterChain(
@@ -150,6 +164,8 @@ contract EVMVirtualFAT {
         }
 
         file.fileSize += addedSize;
+
+        emit FileClusterChainAllocated(fileKey, clusterIds, uint32(addedSize), msg.sender);
     }
 
     function getFileClusterChain(bytes32 fileKey) external view returns (uint32[] memory) {
