@@ -4,6 +4,11 @@ pragma solidity ^0.8.24;
 contract EVMVirtualFAT {
     uint32 public constant FAT_EOF = 0xFFFFFFFF;
 
+    // POSIX permission bits: owner/group/other rwx packed into 9 bits
+    uint32 public constant PERM_READ  = 0x124; // 0b100100100 (owner, group, other R)
+    uint32 public constant PERM_WRITE = 0x92;  // 0b010010010 (owner, group, other W)
+    uint32 public constant PERM_EXEC  = 0x49;  // 0b001001001 (owner, group, other X)
+
     struct ClusterEntry {
         uint32 nextCluster;
         uint32 dataOffset;
@@ -18,12 +23,20 @@ contract EVMVirtualFAT {
         uint32 permissions;
         uint64 createdAt;
         bool exists;
+        address owner;
     }
 
     mapping(uint32 => ClusterEntry) public clusterTable;
     mapping(bytes32 => FileEntry) public fileDirectory;
 
     uint32 public totalClusters;
+
+    // Custom errors
+    error FileAlreadyExists(string name);
+    error FileDoesNotExist(string name);
+    error Forbidden(string name, address caller, string op);
+    error ClusterOutOfBounds(uint32 clusterId);
+    error ClusterAlreadyAllocated(uint32 clusterId);
 
     constructor(uint32 _totalClusters) {
         totalClusters = _totalClusters;
@@ -33,17 +46,35 @@ contract EVMVirtualFAT {
         return keccak256(abi.encodePacked(fileName));
     }
 
-    function createEmptyFile(string memory fileName, uint32 permissions) external returns (bytes32 key) {
-        key = getFileKey(fileName);
-        require(!fileDirectory[key].exists, "File already exists");
+    modifier onlyPermitted(bytes32 key, uint32 requiredPerm, string memory op) {
+        FileEntry storage file = fileDirectory[key];
+        if (!file.exists) revert FileDoesNotExist(file.name);
+        // Owner can bypass if has matching bit, or if caller is owner
+        if (
+            msg.sender == file.owner &&
+            (file.permissions & (requiredPerm << 6)) != 0
+        ) return;
+        // For this simple model, anyone else is "other"
+        if ((file.permissions & requiredPerm) == 0) {
+            revert Forbidden(file.name, msg.sender, op);
+        }
+        _;
+    }
 
+    function createEmptyFile(string memory fileName, uint32 permissions)
+        external
+        returns (bytes32 key)
+    {
+        key = getFileKey(fileName);
+        if (fileDirectory[key].exists) revert FileAlreadyExists(fileName);
         fileDirectory[key] = FileEntry({
             name: fileName,
             startCluster: FAT_EOF,
             fileSize: 0,
             permissions: permissions,
             createdAt: uint64(block.timestamp),
-            exists: true
+            exists: true,
+            owner: msg.sender
         });
     }
 
@@ -53,8 +84,11 @@ contract EVMVirtualFAT {
         uint32 dataOffset,
         uint32 dataLength,
         bool isAllocated
-    ) external {
-        require(clusterId < totalClusters, "Cluster out of bounds");
+    )
+        external
+        onlyPermitted(getClusterOwningFile(clusterId), PERM_WRITE, "setClusterEntry")
+    {
+        if (clusterId >= totalClusters) revert ClusterOutOfBounds(clusterId);
         clusterTable[clusterId] = ClusterEntry({
             nextCluster: nextCluster,
             dataOffset: dataOffset,
@@ -68,24 +102,29 @@ contract EVMVirtualFAT {
         uint32[] memory clusterIds,
         uint32[] memory offsets,
         uint32[] memory lengths
-    ) external {
-        require(fileDirectory[fileKey].exists, "File does not exist");
+    )
+        external
+        onlyPermitted(fileKey, PERM_WRITE, "allocateClusterChain")
+    {
+        FileEntry storage file = fileDirectory[fileKey];
+        if (!file.exists) revert FileDoesNotExist(file.name);
+
         uint256 count = clusterIds.length;
-        require(count > 0, "Empty cluster list");
-        require(count == offsets.length && count == lengths.length, "Mismatched parameter lengths");
+        if (count == 0) revert();
+        if (count != offsets.length || count != lengths.length) revert();
 
         for (uint256 i = 0; i < count; i++) {
             uint32 cId = clusterIds[i];
-            require(cId < totalClusters, "Cluster out of bounds");
-            require(!clusterTable[cId].isAllocated, "Cluster already allocated");
+            if (cId >= totalClusters) revert ClusterOutOfBounds(cId);
+            if (clusterTable[cId].isAllocated) revert ClusterAlreadyAllocated(cId);
         }
 
         uint32 firstNewCluster = clusterIds[0];
 
-        if (fileDirectory[fileKey].startCluster == FAT_EOF) {
-            fileDirectory[fileKey].startCluster = firstNewCluster;
+        if (file.startCluster == FAT_EOF) {
+            file.startCluster = firstNewCluster;
         } else {
-            uint32 curr = fileDirectory[fileKey].startCluster;
+            uint32 curr = file.startCluster;
             uint32 iterations = 0;
             while (clusterTable[curr].nextCluster != FAT_EOF) {
                 curr = clusterTable[curr].nextCluster;
@@ -110,7 +149,7 @@ contract EVMVirtualFAT {
             addedSize += lengths[i];
         }
 
-        fileDirectory[fileKey].fileSize += addedSize;
+        file.fileSize += addedSize;
     }
 
     function getFileClusterChain(bytes32 fileKey) external view returns (uint32[] memory) {
@@ -135,5 +174,22 @@ contract EVMVirtualFAT {
             temp = clusterTable[temp].nextCluster;
         }
         return chain;
+    }
+
+    // Find the file which owns the clusterId (slow scan, O(N))
+    // Returns fileKey or bytes32(0) if not found
+    function getClusterOwningFile(uint32 clusterId) public view returns (bytes32) {
+        // Loop through all files
+        for (bytes32 key = bytes32(0); key <= bytes32(type(uint256).max); key++) {
+            if (!fileDirectory[key].exists) continue;
+            uint32 curr = fileDirectory[key].startCluster;
+            uint32 n = 0;
+            while (curr != FAT_EOF && n <= totalClusters) {
+                if (curr == clusterId) return key;
+                curr = clusterTable[curr].nextCluster;
+                n++;
+            }
+        }
+        return bytes32(0);
     }
 }
