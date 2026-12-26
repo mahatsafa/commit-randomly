@@ -16,7 +16,6 @@ contract EVMVirtualFATTest {
         fat.setClusterEntry(0, 0xFFFFFFFF, 0, 512, true);
 
         (
-            string memory name,
             uint32 startCluster,
             uint64 fileSize,
             uint32 permissions,
@@ -30,7 +29,7 @@ contract EVMVirtualFATTest {
         require(permissions == defaultPermissions, "Permissions mismatch");
         require(createdAt > 0, "Creation timestamp invalid");
 
-        bytes32 keyCalc = fat.getFileKey(name);
+        bytes32 keyCalc = fat.getFileKey("hello.txt");
         require(keyCalc == key, "Key mismatch");
 
         (uint32 nextCluster, uint32 dataOffset, uint32 dataLength, bool isAllocated) = fat.clusterTable(0);
@@ -38,5 +37,52 @@ contract EVMVirtualFATTest {
         require(dataOffset == 0, "Offset mismatch");
         require(dataLength == 512, "Length mismatch");
         require(isAllocated, "Cluster should be allocated");
+    }
+
+    function testAllocateClusterChain() public {
+        bytes32 key = fat.createEmptyFile("doc.pdf", 420);
+
+        uint32[] memory ids = new uint32[](3);
+        ids[0] = 5;
+        ids[1] = 12;
+        ids[2] = 2;
+
+        uint32[] memory offsets = new uint32[](3);
+        offsets[0] = 0;
+        offsets[1] = 128;
+        offsets[2] = 256;
+
+        uint32[] memory lengths = new uint32[](3);
+        lengths[0] = 512;
+        lengths[1] = 256;
+        lengths[2] = 1024;
+
+        fat.allocateClusterChain(key, ids, offsets, lengths);
+
+        uint32[] memory chain = fat.getFileClusterChain(key);
+        require(chain.length == 3, "Chain length mismatch");
+        require(chain[0] == 5, "First cluster mismatch");
+        require(chain[1] == 12, "Second cluster mismatch");
+        require(chain[2] == 2, "Third cluster mismatch");
+
+        (uint32 startCluster, uint64 fileSize, , , ) = fat.fileDirectory(key);
+        require(startCluster == 5, "Start cluster updated incorrectly");
+        require(fileSize == 1792, "File size sum mismatch");
+
+        uint32[] memory appendIds = new uint32[](1);
+        appendIds[0] = 9;
+        uint32[] memory appendOffsets = new uint32[](1);
+        appendOffsets[0] = 0;
+        uint32[] memory appendLengths = new uint32[](1);
+        appendLengths[0] = 512;
+
+        fat.allocateClusterChain(key, appendIds, appendOffsets, appendLengths);
+
+        uint32[] memory updatedChain = fat.getFileClusterChain(key);
+        require(updatedChain.length == 4, "Updated chain length mismatch");
+        require(updatedChain[3] == 9, "Appended cluster mismatch");
+
+        (, uint64 updatedSize, , , ) = fat.fileDirectory(key);
+        require(updatedSize == 2304, "Updated file size mismatch");
     }
 }
