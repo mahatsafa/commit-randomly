@@ -14,3 +14,4 @@ Sistem ini mereplikasi logika File Allocation Table (FAT) klasik di atas Ethereu
 - 2026-12-26 10:04 — feat: add event logging for file and cluster operations
 - 2026-12-26 10:17 — feat: add cluster SHA-256 integrity verification interface
 - 2026-12-26 17:38 — feat: optimize cluster metadata extraction using inline Yul assembly
+- 2026-12-26 18:31 — feat: add disk defragmentation and cluster cleanup functions to FAT
