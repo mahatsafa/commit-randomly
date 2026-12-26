@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
+import "./IClusterIntegrityVerifier.sol";
+
 contract EVMVirtualFAT {
     uint32 public constant FAT_EOF = 0xFFFFFFFF;
 
@@ -29,6 +31,12 @@ contract EVMVirtualFAT {
     mapping(uint32 => ClusterEntry) public clusterTable;
     mapping(bytes32 => FileEntry) public fileDirectory;
 
+    // Cluster integrity checksums: clusterId => sha256 checksum (32 bytes)
+    mapping(uint32 => bytes32) public clusterChecksum;
+
+    // Registered verifier (can be replaced with a real implementation/off-chain oracle)
+    IClusterIntegrityVerifier public integrityVerifier;
+
     uint32 public totalClusters;
 
     // Custom errors
@@ -37,14 +45,22 @@ contract EVMVirtualFAT {
     error Forbidden(string name, address caller, string op);
     error ClusterOutOfBounds(uint32 clusterId);
     error ClusterAlreadyAllocated(uint32 clusterId);
+    error IntegrityVerificationFailed(uint32 clusterId);
 
     // Events for audit trail and off-chain indexing
     event FileCreated(bytes32 indexed key, string name, uint32 permissions, address owner, uint64 createdAt);
     event FileClusterChainAllocated(bytes32 indexed key, uint32[] clusterIds, uint32 totalLength, address operator);
     event ClusterEntrySet(uint32 indexed clusterId, uint32 nextCluster, uint32 dataOffset, uint32 dataLength, bool isAllocated, address operator);
+    event ClusterChecksumSet(uint32 indexed clusterId, bytes32 checksum, address setter);
+    event ClusterChecksumVerified(uint32 indexed clusterId, bytes32 checksum, address verifier, bool ok);
 
     constructor(uint32 _totalClusters) {
         totalClusters = _totalClusters;
+    }
+
+    function setIntegrityVerifier(address verifier) external {
+        // Only contract owner logic could be added here
+        integrityVerifier = IClusterIntegrityVerifier(verifier);
     }
 
     function getFileKey(string memory fileName) public pure returns (bytes32) {
@@ -207,5 +223,39 @@ contract EVMVirtualFAT {
             }
         }
         return bytes32(0);
+    }
+
+    // ====== CLUSTER DATA INTEGRITY: CHECKSUM LOGIC ======
+
+    // Set the expected SHA-256 checksum for a cluster (simulate cluster content off-chain)
+    function setClusterChecksum(uint32 clusterId, bytes32 checksum)
+        external
+        onlyPermitted(getClusterOwningFile(clusterId), PERM_WRITE, "setClusterChecksum")
+    {
+        if (clusterId >= totalClusters) revert ClusterOutOfBounds(clusterId);
+        clusterChecksum[clusterId] = checksum;
+        emit ClusterChecksumSet(clusterId, checksum, msg.sender);
+    }
+
+    // Call the integrity verifier interface to check cluster data
+    // clusterData: raw bytes representing cluster's data (off-chain, or simulated)
+    function verifyClusterChecksum(uint32 clusterId, bytes calldata clusterData)
+        external
+        returns (bool)
+    {
+        if (clusterId >= totalClusters) revert ClusterOutOfBounds(clusterId);
+        bytes32 expected = clusterChecksum[clusterId];
+        require(expected != bytes32(0), "No checksum set for cluster");
+
+        // Use the external interface for verification (mock or real)
+        IClusterIntegrityVerifier verifier = integrityVerifier;
+        require(address(verifier) != address(0), "Verifier not set");
+
+        bytes32 actual = verifier.sha256sum(clusterData);
+        bool ok = (expected == actual);
+
+        emit ClusterChecksumVerified(clusterId, actual, msg.sender, ok);
+        if (!ok) revert IntegrityVerificationFailed(clusterId);
+        return ok;
     }
 }
