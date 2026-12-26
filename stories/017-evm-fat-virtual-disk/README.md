@@ -10,3 +10,5 @@ Sistem ini mereplikasi logika File Allocation Table (FAT) klasik di atas Ethereu
 
 - 2026-12-25 16:12 — feat: initialize virtual FAT entry structures and cluster table storage
 - 2026-12-25 16:57 — feat: implement linked cluster allocation and chain traversal
+- 2026-12-26 08:56 — feat: add POSIX permissions with access checks and custom errors
+- 2026-12-26 10:04 — feat: add event logging for file and cluster operations
