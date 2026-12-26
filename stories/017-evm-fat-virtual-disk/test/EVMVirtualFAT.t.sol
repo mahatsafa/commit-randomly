@@ -85,4 +85,25 @@ contract EVMVirtualFATTest {
         (, uint64 updatedSize, , , ) = fat.fileDirectory(key);
         require(updatedSize == 2304, "Updated file size mismatch");
     }
+
+    function testExtractClusterMetadataYul() public {
+        bytes32 key = fat.createEmptyFile("yul.bin", 420);
+
+        uint32[] memory ids = new uint32[](1);
+        ids[0] = 15;
+        uint32[] memory offsets = new uint32[](1);
+        offsets[0] = 64;
+        uint32[] memory lengths = new uint32[](1);
+        lengths[0] = 256;
+
+        fat.allocateClusterChain(key, ids, offsets, lengths);
+
+        (uint32 nextC, uint32 dOffset, uint32 dLen, bool isAlloc) = fat.extractClusterMetadataYul(15);
+        (uint32 solNextC, uint32 solOffset, uint32 solLen, bool solAlloc) = fat.clusterTable(15);
+
+        require(nextC == solNextC, "Yul nextCluster mismatch");
+        require(dOffset == solOffset, "Yul dataOffset mismatch");
+        require(dLen == solLen, "Yul dataLength mismatch");
+        require(isAlloc == solAlloc, "Yul isAllocated mismatch");
+    }
 }

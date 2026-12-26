@@ -59,7 +59,6 @@ contract EVMVirtualFAT {
     }
 
     function setIntegrityVerifier(address verifier) external {
-        // Only contract owner logic could be added here
         integrityVerifier = IClusterIntegrityVerifier(verifier);
     }
 
@@ -70,12 +69,10 @@ contract EVMVirtualFAT {
     modifier onlyPermitted(bytes32 key, uint32 requiredPerm, string memory op) {
         FileEntry storage file = fileDirectory[key];
         if (!file.exists) revert FileDoesNotExist(file.name);
-        // Owner can bypass if has matching bit, or if caller is owner
         if (
             msg.sender == file.owner &&
             (file.permissions & (requiredPerm << 6)) != 0
         ) return;
-        // For this simple model, anyone else is "other"
         if ((file.permissions & requiredPerm) == 0) {
             revert Forbidden(file.name, msg.sender, op);
         }
@@ -208,10 +205,7 @@ contract EVMVirtualFAT {
         return chain;
     }
 
-    // Find the file which owns the clusterId (slow scan, O(N))
-    // Returns fileKey or bytes32(0) if not found
     function getClusterOwningFile(uint32 clusterId) public view returns (bytes32) {
-        // Loop through all files
         for (bytes32 key = bytes32(0); key <= bytes32(type(uint256).max); key++) {
             if (!fileDirectory[key].exists) continue;
             uint32 curr = fileDirectory[key].startCluster;
@@ -227,7 +221,6 @@ contract EVMVirtualFAT {
 
     // ====== CLUSTER DATA INTEGRITY: CHECKSUM LOGIC ======
 
-    // Set the expected SHA-256 checksum for a cluster (simulate cluster content off-chain)
     function setClusterChecksum(uint32 clusterId, bytes32 checksum)
         external
         onlyPermitted(getClusterOwningFile(clusterId), PERM_WRITE, "setClusterChecksum")
@@ -237,8 +230,6 @@ contract EVMVirtualFAT {
         emit ClusterChecksumSet(clusterId, checksum, msg.sender);
     }
 
-    // Call the integrity verifier interface to check cluster data
-    // clusterData: raw bytes representing cluster's data (off-chain, or simulated)
     function verifyClusterChecksum(uint32 clusterId, bytes calldata clusterData)
         external
         returns (bool)
@@ -247,7 +238,6 @@ contract EVMVirtualFAT {
         bytes32 expected = clusterChecksum[clusterId];
         require(expected != bytes32(0), "No checksum set for cluster");
 
-        // Use the external interface for verification (mock or real)
         IClusterIntegrityVerifier verifier = integrityVerifier;
         require(address(verifier) != address(0), "Verifier not set");
 
@@ -257,5 +247,37 @@ contract EVMVirtualFAT {
         emit ClusterChecksumVerified(clusterId, actual, msg.sender, ok);
         if (!ok) revert IntegrityVerificationFailed(clusterId);
         return ok;
+    }
+
+    // ====== INLINE ASSEMBLY (YUL) OPTIMIZED EXTRACTION ======
+
+    function extractClusterMetadataYul(uint32 clusterId)
+        external
+        view
+        returns (
+            uint32 nextCluster,
+            uint32 dataOffset,
+            uint32 dataLength,
+            bool isAllocated
+        )
+    {
+        if (clusterId >= totalClusters) revert ClusterOutOfBounds(clusterId);
+
+        assembly {
+            // Compute storage slot for clusterTable[clusterId]
+            // mapping slot formula: keccak256(abi.encode(key, mapping_slot))
+            mstore(0x00, clusterId)
+            mstore(0x20, clusterTable.slot)
+            let slot := keccak256(0x00, 0x40)
+
+            // Read the single packed 32-byte storage slot
+            let packed := sload(slot)
+
+            // Extract fields based on struct memory packing (lowest byte first)
+            nextCluster := and(packed, 0xFFFFFFFF)
+            dataOffset := and(shr(32, packed), 0xFFFFFFFF)
+            dataLength := and(shr(64, packed), 0xFFFFFFFF)
+            isAllocated := iszero(iszero(and(shr(96, packed), 0xFF)))
+        }
     }
 }
