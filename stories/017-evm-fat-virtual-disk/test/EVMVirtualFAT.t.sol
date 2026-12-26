@@ -85,4 +85,66 @@ contract EVMVirtualFATTest {
         (, uint64 updatedSize, , , ) = fat.fileDirectory(key);
         require(updatedSize == 2304, "Updated file size mismatch");
     }
+
+    function testExtractClusterMetadataYul() public {
+        bytes32 key = fat.createEmptyFile("yul.bin", 420);
+
+        uint32[] memory ids = new uint32[](1);
+        ids[0] = 15;
+        uint32[] memory offsets = new uint32[](1);
+        offsets[0] = 64;
+        uint32[] memory lengths = new uint32[](1);
+        lengths[0] = 256;
+
+        fat.allocateClusterChain(key, ids, offsets, lengths);
+
+        (uint32 nextC, uint32 dOffset, uint32 dLen, bool isAlloc) = fat.extractClusterMetadataYul(15);
+        (uint32 solNextC, uint32 solOffset, uint32 solLen, bool solAlloc) = fat.clusterTable(15);
+
+        require(nextC == solNextC, "Yul nextCluster mismatch");
+        require(dOffset == solOffset, "Yul dataOffset mismatch");
+        require(dLen == solLen, "Yul dataLength mismatch");
+        require(isAlloc == solAlloc, "Yul isAllocated mismatch");
+    }
+
+    function testDefragmentDisk() public {
+        bytes32 key = fat.createEmptyFile("frag.txt", 420);
+
+        // Allocate 3 clusters: 0->1->2
+        uint32[] memory ids = new uint32[](3);
+        ids[0] = 0;
+        ids[1] = 1;
+        ids[2] = 2;
+        uint32[] memory offsets = new uint32[](3);
+        offsets[0] = 0; offsets[1] = 128; offsets[2] = 256;
+        uint32[] memory lengths = new uint32[](3);
+        lengths[0] = 100; lengths[1] = 100; lengths[2] = 100;
+
+        fat.allocateClusterChain(key, ids, offsets, lengths);
+
+        // Simulate manual fragmentation: mark cluster 1 as unallocated
+        fat.setClusterEntry(1, 2, 128, 100, false);
+
+        fat.defragmentDisk(key);
+
+        uint32[] memory chain = fat.getFileClusterChain(key);
+        require(chain.length == 2, "Defragmentation should leave only allocated clusters");
+        require(chain[0] == 0, "First cluster should be 0");
+        require(chain[1] == 2, "Second cluster should be 2");
+    }
+
+    function testCleanupDistortedClusters() public {
+        bytes32 key = fat.createEmptyFile("clean.txt", 420);
+        fat.setClusterEntry(0, 1, 0, 50, true);
+        fat.setClusterEntry(1, 2, 50, 50, false); // unallocated
+        fat.setClusterEntry(2, 0xFFFFFFFF, 100, 50, true);
+        fat.setClusterChecksum(1, bytes32(uint256(99)));
+
+        fat.cleanupDistortedClusters();
+
+        ( , , , bool isAllocated1) = fat.clusterTable(1);
+        require(!isAllocated1, "Cluster 1 should be cleaned up");
+        bytes32 cs1 = fat.clusterChecksum(1);
+        require(cs1 == bytes32(0), "Checksum should be deleted with cluster 1");
+    }
 }

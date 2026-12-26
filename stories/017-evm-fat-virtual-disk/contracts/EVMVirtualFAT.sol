@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
+import "./IClusterIntegrityVerifier.sol";
+
 contract EVMVirtualFAT {
     uint32 public constant FAT_EOF = 0xFFFFFFFF;
 
-    // POSIX permission bits: owner/group/other rwx packed into 9 bits
-    uint32 public constant PERM_READ  = 0x124; // 0b100100100 (owner, group, other R)
-    uint32 public constant PERM_WRITE = 0x92;  // 0b010010010 (owner, group, other W)
-    uint32 public constant PERM_EXEC  = 0x49;  // 0b001001001 (owner, group, other X)
+    uint32 public constant PERM_READ  = 0x124;
+    uint32 public constant PERM_WRITE = 0x92;
+    uint32 public constant PERM_EXEC  = 0x49;
 
     struct ClusterEntry {
         uint32 nextCluster;
@@ -28,23 +29,29 @@ contract EVMVirtualFAT {
 
     mapping(uint32 => ClusterEntry) public clusterTable;
     mapping(bytes32 => FileEntry) public fileDirectory;
-
+    mapping(uint32 => bytes32) public clusterChecksum;
+    IClusterIntegrityVerifier public integrityVerifier;
     uint32 public totalClusters;
 
-    // Custom errors
     error FileAlreadyExists(string name);
     error FileDoesNotExist(string name);
     error Forbidden(string name, address caller, string op);
     error ClusterOutOfBounds(uint32 clusterId);
     error ClusterAlreadyAllocated(uint32 clusterId);
+    error IntegrityVerificationFailed(uint32 clusterId);
 
-    // Events for audit trail and off-chain indexing
     event FileCreated(bytes32 indexed key, string name, uint32 permissions, address owner, uint64 createdAt);
     event FileClusterChainAllocated(bytes32 indexed key, uint32[] clusterIds, uint32 totalLength, address operator);
     event ClusterEntrySet(uint32 indexed clusterId, uint32 nextCluster, uint32 dataOffset, uint32 dataLength, bool isAllocated, address operator);
+    event ClusterChecksumSet(uint32 indexed clusterId, bytes32 checksum, address setter);
+    event ClusterChecksumVerified(uint32 indexed clusterId, bytes32 checksum, address verifier, bool ok);
 
     constructor(uint32 _totalClusters) {
         totalClusters = _totalClusters;
+    }
+
+    function setIntegrityVerifier(address verifier) external {
+        integrityVerifier = IClusterIntegrityVerifier(verifier);
     }
 
     function getFileKey(string memory fileName) public pure returns (bytes32) {
@@ -54,12 +61,10 @@ contract EVMVirtualFAT {
     modifier onlyPermitted(bytes32 key, uint32 requiredPerm, string memory op) {
         FileEntry storage file = fileDirectory[key];
         if (!file.exists) revert FileDoesNotExist(file.name);
-        // Owner can bypass if has matching bit, or if caller is owner
         if (
             msg.sender == file.owner &&
             (file.permissions & (requiredPerm << 6)) != 0
         ) return;
-        // For this simple model, anyone else is "other"
         if ((file.permissions & requiredPerm) == 0) {
             revert Forbidden(file.name, msg.sender, op);
         }
@@ -192,10 +197,7 @@ contract EVMVirtualFAT {
         return chain;
     }
 
-    // Find the file which owns the clusterId (slow scan, O(N))
-    // Returns fileKey or bytes32(0) if not found
     function getClusterOwningFile(uint32 clusterId) public view returns (bytes32) {
-        // Loop through all files
         for (bytes32 key = bytes32(0); key <= bytes32(type(uint256).max); key++) {
             if (!fileDirectory[key].exists) continue;
             uint32 curr = fileDirectory[key].startCluster;
@@ -207,5 +209,102 @@ contract EVMVirtualFAT {
             }
         }
         return bytes32(0);
+    }
+
+    function setClusterChecksum(uint32 clusterId, bytes32 checksum)
+        external
+        onlyPermitted(getClusterOwningFile(clusterId), PERM_WRITE, "setClusterChecksum")
+    {
+        if (clusterId >= totalClusters) revert ClusterOutOfBounds(clusterId);
+        clusterChecksum[clusterId] = checksum;
+        emit ClusterChecksumSet(clusterId, checksum, msg.sender);
+    }
+
+    function verifyClusterChecksum(uint32 clusterId, bytes calldata clusterData)
+        external
+        returns (bool)
+    {
+        if (clusterId >= totalClusters) revert ClusterOutOfBounds(clusterId);
+        bytes32 expected = clusterChecksum[clusterId];
+        require(expected != bytes32(0), "No checksum set for cluster");
+
+        IClusterIntegrityVerifier verifier = integrityVerifier;
+        require(address(verifier) != address(0), "Verifier not set");
+
+        bytes32 actual = verifier.sha256sum(clusterData);
+        bool ok = (expected == actual);
+
+        emit ClusterChecksumVerified(clusterId, actual, msg.sender, ok);
+        if (!ok) revert IntegrityVerificationFailed(clusterId);
+        return ok;
+    }
+
+    function extractClusterMetadataYul(uint32 clusterId)
+        external
+        view
+        returns (
+            uint32 nextCluster,
+            uint32 dataOffset,
+            uint32 dataLength,
+            bool isAllocated
+        )
+    {
+        if (clusterId >= totalClusters) revert ClusterOutOfBounds(clusterId);
+
+        assembly {
+            mstore(0x00, clusterId)
+            mstore(0x20, clusterTable.slot)
+            let slot := keccak256(0x00, 0x40)
+            let packed := sload(slot)
+
+            nextCluster := and(packed, 0xFFFFFFFF)
+            dataOffset := and(shr(32, packed), 0xFFFFFFFF)
+            dataLength := and(shr(64, packed), 0xFFFFFFFF)
+            isAllocated := iszero(iszero(and(shr(96, packed), 0xFF)))
+        }
+    }
+
+    // ====== DISK DEFRAGMENTATION & CLUSTER CLEANUP ======
+
+    function defragmentDisk(bytes32 fileKey)
+        external
+        onlyPermitted(fileKey, PERM_WRITE, "defragmentDisk")
+    {
+        FileEntry storage file = fileDirectory[fileKey];
+        if (!file.exists) revert FileDoesNotExist(file.name);
+
+        uint32 curr = file.startCluster;
+        if (curr == FAT_EOF) return;
+
+        uint32 lastAllocated = FAT_EOF;
+        uint32[] memory chain = new uint32[](totalClusters);
+        uint32 n = 0;
+        uint32 walker = curr;
+        while (walker != FAT_EOF && n < totalClusters) {
+            if (clusterTable[walker].isAllocated) {
+                chain[n] = walker;
+                lastAllocated = walker;
+                n++;
+            }
+            walker = clusterTable[walker].nextCluster;
+        }
+
+        // Rebuild contiguous chain
+        for (uint32 i = 0; i < n; i++) {
+            uint32 cid = chain[i];
+            uint32 nextC = (i + 1 < n) ? chain[i + 1] : FAT_EOF;
+            clusterTable[cid].nextCluster = nextC;
+        }
+        // Set file's startCluster to first allocated (if exists)
+        file.startCluster = (n > 0) ? chain[0] : FAT_EOF;
+    }
+
+    function cleanupDistortedClusters() external {
+        for (uint32 i = 0; i < totalClusters; i++) {
+            if (!clusterTable[i].isAllocated) {
+                delete clusterTable[i];
+                delete clusterChecksum[i];
+            }
+        }
     }
 }
