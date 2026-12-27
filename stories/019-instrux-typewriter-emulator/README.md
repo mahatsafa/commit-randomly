@@ -10,3 +10,4 @@ Explore building an emulator for an imaginary 'Instrux' typewriter, a quirky 80s
 
 - 2026-12-27 13:19 — feat: implement basic Instrux emulator loop and command parsing
 - 2026-12-27 14:57 — feat: add 'printwavy' command with ASCII wavy text output
+- 2026-12-27 15:07 — feat: simulate key jams and unjam command

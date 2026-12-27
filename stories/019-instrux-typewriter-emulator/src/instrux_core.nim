@@ -1,4 +1,8 @@
-proc wavyAscii(text: string): string =
+import strutils, random
+
+var isJammed*: bool = false
+
+proc wavyAscii*(text: string): string =
   ## Returns a string with text displayed in wavy ASCII art style.
   ## Every odd character is shown one row above, even one below baseline.
   var upper = ""
@@ -17,7 +21,6 @@ proc wavyAscii(text: string): string =
       upper.add " " & $c
       mid.add  "  "
       lower.add " " & $c
-  # Only print nonempty lines
   result = ""
   if upper.strip() != "":
     result.add upper.stripTrailing() & "\n"
@@ -26,7 +29,17 @@ proc wavyAscii(text: string): string =
   if lower.strip() != "":
     result.add lower.stripTrailing() & "\n"
 
+proc applyJam(text: string): string =
+  result = ""
+  for i, c in text:
+    if i > 2 and rand(1.0) < 0.15:
+      isJammed = true
+      result.add "[JAM]"
+      return
+    result.add c
+
 proc runInstruxLoop*() =
+  randomize()
   while true:
     stdout.write("> ")
     stdout.flushFile()
@@ -39,12 +52,22 @@ proc runInstruxLoop*() =
     if cmd == "quit":
       echo "Emulator session ended."
       break
-    elif cmd.startsWith("printwavy "):
-      let toPrint = cmd[10..^1]
-      let wavy = wavyAscii(toPrint)
-      echo wavy
-    elif cmd.startsWith("print "):
-      let toPrint = cmd[6..^1]
-      echo toPrint
+    elif cmd == "unjam":
+      if isJammed:
+        isJammed = false
+        echo "Clunk! The jammed typebars fall back into place."
+      else:
+        echo "The mechanism is already clear."
+    elif cmd.startsWith("printwavy ") or cmd.startsWith("print "):
+      if isJammed:
+        echo "Typewriter is jammed! Type 'unjam' before typing more."
+        continue
+      let isWavy = cmd.startsWith("printwavy ")
+      let rawText = if isWavy: cmd[10..^1] else: cmd[6..^1]
+      let processed = applyJam(rawText)
+      if isWavy:
+        echo wavyAscii(processed)
+      else:
+        echo processed
     else:
-      echo "Unrecognized command. Try 'print <text>', 'printwavy <text>' or 'quit'."
+      echo "Unrecognized command. Try 'print <text>', 'printwavy <text>', 'unjam' or 'quit'."
