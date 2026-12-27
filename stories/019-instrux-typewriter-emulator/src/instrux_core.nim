@@ -1,6 +1,7 @@
 import strutils, random
 
 var isJammed*: bool = false
+var ghostModeActive*: bool = false
 
 proc wavyAscii*(text: string): string =
   ## Returns a string with text displayed in wavy ASCII art style.
@@ -49,6 +50,13 @@ proc applyJam(text: string): string =
       result.add "[JAM]"
       return
     result.add c
+
+proc activateGhostMode(text: string): string =
+  ## Reveals cryptic messages in GHOST mode based on the text.
+  if text.contains("the secret"):
+    ghostModeActive = true
+    return "Whispers in the dark... 'The truth is hidden!'"
+  return text
 
 proc parsePrintCommand*(cmdLine: string, textPayload: var string, useWavy: var bool, useSmear: var bool): bool =
   ## Parses print commands with optional modifier flags such as 'wavy' and 'smear'.
@@ -116,6 +124,8 @@ proc runInstruxLoop*() =
           echo "Typewriter is jammed! Type 'unjam' before typing more."
           continue
         var output = textPayload
+        if ghostModeActive:
+          output = activateGhostMode(output)
         if useSmear:
           output = smearAscii(output)
         output = applyJam(output)
