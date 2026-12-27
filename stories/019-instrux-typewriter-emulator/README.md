@@ -12,3 +12,5 @@ Explore building an emulator for an imaginary 'Instrux' typewriter, a quirky 80s
 - 2026-12-27 14:57 — feat: add 'printwavy' command with ASCII wavy text output
 - 2026-12-27 15:07 — feat: simulate key jams and unjam command
 - 2026-12-27 15:29 — feat: add inky-smear command for smudged typewriter output
+- 2026-12-27 18:09 — feat: support combinatorial modifiers for print commands
+- 2026-12-27 22:56 — feat: add hidden 'GHOST' mode for cryptic handwriting
