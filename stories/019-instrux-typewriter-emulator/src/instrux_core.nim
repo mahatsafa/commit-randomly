@@ -29,6 +29,18 @@ proc wavyAscii*(text: string): string =
   if lower.strip() != "":
     result.add lower.stripTrailing() & "\n"
 
+proc smearAscii*(text: string): string =
+  ## Simulates wet ink smearing on certain characters with ink marks or doubled strikes.
+  result = ""
+  for c in text:
+    if c != ' ' and rand(1.0) < 0.25:
+      case rand(2)
+      of 0: result.add $c & "~"
+      of 1: result.add $c & "="
+      else: result.add $c & $c
+    else:
+      result.add c
+
 proc applyJam(text: string): string =
   result = ""
   for i, c in text:
@@ -58,16 +70,22 @@ proc runInstruxLoop*() =
         echo "Clunk! The jammed typebars fall back into place."
       else:
         echo "The mechanism is already clear."
-    elif cmd.startsWith("printwavy ") or cmd.startsWith("print "):
+    elif cmd.startsWith("printwavy ") or cmd.startsWith("printsmear ") or cmd.startsWith("print "):
       if isJammed:
         echo "Typewriter is jammed! Type 'unjam' before typing more."
         continue
-      let isWavy = cmd.startsWith("printwavy ")
-      let rawText = if isWavy: cmd[10..^1] else: cmd[6..^1]
-      let processed = applyJam(rawText)
-      if isWavy:
+      if cmd.startsWith("printwavy "):
+        let rawText = cmd[10..^1]
+        let processed = applyJam(rawText)
         echo wavyAscii(processed)
+      elif cmd.startsWith("printsmear "):
+        let rawText = cmd[11..^1]
+        let smeared = smearAscii(rawText)
+        let processed = applyJam(smeared)
+        echo processed
       else:
+        let rawText = cmd[6..^1]
+        let processed = applyJam(rawText)
         echo processed
     else:
-      echo "Unrecognized command. Try 'print <text>', 'printwavy <text>', 'unjam' or 'quit'."
+      echo "Unrecognized command. Try 'print <text>', 'printwavy <text>', 'printsmear <text>', 'unjam' or 'quit'."
