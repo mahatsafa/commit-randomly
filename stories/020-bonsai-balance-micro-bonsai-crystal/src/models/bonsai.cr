@@ -27,6 +27,6 @@ class Bonsai
       delta = tx.amount.abs < 1.0 ? 1 : (tx.amount.abs / 10).to_i
       @health -= delta
     end
-    @health = Math.max(0, Math.min(100, @health))
+    @health = @health.clamp(0, 100)
   end
 end
