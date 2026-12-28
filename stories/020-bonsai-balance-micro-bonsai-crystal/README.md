@@ -9,3 +9,4 @@ In a world of relentless digital expenditures, this tool models a user's daily t
 ## Progress log
 
 - 2026-12-28 12:03 — feat: initial bonsai and transaction models with CSV parsing
+- 2026-12-28 13:45 — feat: classify transactions and update bonsai health logic

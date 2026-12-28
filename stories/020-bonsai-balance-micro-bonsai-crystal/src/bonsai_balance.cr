@@ -7,7 +7,6 @@ def usage
   exit 1
 end
 
-# Parse CSV from STDIN: expect header row, columns: date,amount,description,category
 bonsai = Bonsai.new
 
 if STDIN.tty?
@@ -24,7 +23,9 @@ CSV.new(STDIN, headers: true).each do |row|
 end
 
 puts "Final Bonsai Balance: #{bonsai.balance}"
+puts "Final Bonsai Health:  #{bonsai.health} / 100"
 puts "Transactions:"
 bonsai.transactions.each do |tx|
-  puts "#{tx.date} | #{tx.amount} | #{tx.description} | #{tx.category}"
+  kind = tx.type == Transaction::Type::Credit ? "CREDIT" : "DEBIT "
+  puts "#{tx.date} | #{("%7.2f" % tx.amount)} | #{kind} | #{tx.description} | #{tx.category}"
 end
