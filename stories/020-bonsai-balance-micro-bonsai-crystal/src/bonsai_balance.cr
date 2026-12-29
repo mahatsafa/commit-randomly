@@ -1,5 +1,6 @@
 require "./models/transaction"
 require "./models/bonsai"
+require "./ascii_bonsai"
 require "csv"
 
 def usage
@@ -22,6 +23,8 @@ CSV.new(STDIN, headers: true).each do |row|
   end
 end
 
+puts AsciiBonsai.render(bonsai.health)
+puts ""
 puts "Final Bonsai Balance: #{bonsai.balance}"
 puts "Final Bonsai Health:  #{bonsai.health} / 100"
 puts "Transactions:"
