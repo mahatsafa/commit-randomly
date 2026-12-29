@@ -9,3 +9,4 @@ Prolog is challenged to model 'pings' exchanged between computers that each spea
 ## Progress log
 
 - 2026-12-29 13:27 — feat: model network nodes and polyglot packet terms
+- 2026-12-29 22:44 — feat: add dialect translation rules for packet payloads

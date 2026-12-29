@@ -37,6 +37,3 @@ sample_packets([
     packet(bob, charlie, payload(ping_es, 'hola')),
     packet(charlie, alice, payload(ping_fr, 'salut'))
 ]).
-
-% --- Placeholders for future expansion ---
-% Translation and dialogue rules will be added in later steps.
