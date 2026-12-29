@@ -17,3 +17,4 @@
 - [PneumoZip: Clojure Zipper Learning Journal for Pneumatic Tube Dispatch](016-pneumo-zip/) — Clojure, finished 2026-12-25
 - [EVM-FAT: Tabel Alokasi Klaster Berkas Virtual](017-evm-fat-virtual-disk/) — Solidity, finished 2026-12-26
 - [Instrux Typewriter: Nim Virtual Handwriting Emulator](019-instrux-typewriter-emulator/) — Nim, finished 2026-12-27
+- [Bonsai Balance: Micro Transaction Bonsai Growth Tracker](020-bonsai-balance-micro-bonsai-crystal/) — Crystal, finished 2026-12-29

@@ -11,3 +11,4 @@ In a world of relentless digital expenditures, this tool models a user's daily t
 - 2026-12-28 12:03 — feat: initial bonsai and transaction models with CSV parsing
 - 2026-12-28 13:45 — feat: classify transactions and update bonsai health logic
 - 2026-12-28 21:12 — feat: render ASCII bonsai visualizer based on health score
+- 2026-12-29 11:35 — feat: simulate daily bonsai growth/decay based on debit/credit streaks
