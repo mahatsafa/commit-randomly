@@ -44,7 +44,9 @@ packet_trace(Src, Dest, payload(Dialect, Content), Steps) :-
     ->  Steps = [trace_step(translated, from(Dialect, Content, TranslatedDialect, TranslatedContent)),
                  trace_step(sent_translated, payload(TranslatedDialect, TranslatedContent)),
                  trace_step(received, payload(TranslatedDialect, TranslatedContent))]
-    ;   Steps = [trace_step(drop, reason('destination does not understand packet dialect, no translation possible'))]
+    ;   try_linguist_mediation(Src, Dest, payload(Dialect, Content), MediationSteps)
+    ->  Steps = MediationSteps
+    ;   Steps = [trace_step(drop, reason('destination does not understand packet dialect, no translation possible or via linguist'))]
     ).
 
 % Helper: Try to translate payload to any destination dialect, succeed on first possible
@@ -53,6 +55,29 @@ try_translate_one(SrcDialect, SrcContent, [TargetDialect|Rest], TranslatedDialec
     ->  TranslatedDialect = TargetDialect
     ;   try_translate_one(SrcDialect, SrcContent, Rest, TranslatedDialect, TranslatedContent)
     ).
+
+% Attempt mediation via linguist node
+try_linguist_mediation(Src, Dest, payload(SrcDialect, SrcContent), Steps) :-
+    babel_ping:linguist_node(Linguist),
+    babel_ping:node(Linguist, LinguistDialects),
+    babel_ping:node(Dest, DestDialects),
+    member(SrcDialect, LinguistDialects),
+    (   try_translate_one(SrcDialect, SrcContent, LinguistDialects, LinguistDialect, LinguistContent)
+    ->  true
+    ;   LinguistDialect = SrcDialect, LinguistContent = SrcContent
+    ),
+    (   try_translate_one(LinguistDialect, LinguistContent, DestDialects, DestDialect, DestContent)
+    ->  true
+    ;   (DestDialect = LinguistDialect, DestContent = LinguistContent, member(DestDialect, DestDialects))
+    ),
+    Steps = [
+        trace_step(mediation_attempted, via(Linguist)),
+        trace_step(to_linguist, payload(LinguistDialect, LinguistContent)),
+        trace_step(translated, from(SrcDialect, SrcContent, LinguistDialect, LinguistContent)),
+        trace_step(linguist_to_dest, payload(DestDialect, DestContent)),
+        trace_step(translated, from(LinguistDialect, LinguistContent, DestDialect, DestContent)),
+        trace_step(received, payload(DestDialect, DestContent))
+    ].
 
 % log_packet_trace(+Trace)
 log_packet_trace(Trace) :-
@@ -78,6 +103,12 @@ print_step(trace_step(translated, from(SrcDialect, SrcContent, DestDialect, Dest
     format('  [TRANSLATED] ~w:"~w" -> ~w:"~w"~n', [SrcDialect, SrcContent, DestDialect, DestContent]).
 print_step(trace_step(sent_translated, payload(Dialect, Content))) :-
     format('  [SENT - translated] ~w: "~w"~n', [Dialect, Content]).
+print_step(trace_step(mediation_attempted, via(Linguist))) :-
+    format('  [MEDIATION VIA] ~w~n', [Linguist]).
+print_step(trace_step(to_linguist, payload(Dialect, Content))) :-
+    format('  [TO LINGUIST] ~w: "~w"~n', [Dialect, Content]).
+print_step(trace_step(linguist_to_dest, payload(Dialect, Content))) :-
+    format('  [LINGUIST TO DEST] ~w: "~w"~n', [Dialect, Content]).
 print_step(trace_step(drop, reason(Reason))) :-
     format('  [DROPPED] ~w~n', [Reason]).
 print_step(trace_step(Action, Detail)) :-
