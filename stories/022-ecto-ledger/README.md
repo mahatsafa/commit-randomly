@@ -1,0 +1,12 @@
+# EctoLedger: Victorian Seance Balance Sheet
+
+Victorian mediums frequently falsified spirit manifestations, prompting psychical researchers to invent rigorous ectoplasmic double-entry bookkeeping. EctoLedger enforces strict conservation of mass between a medium's physical body weight, room humidity, and collected ectoplasmic residue. This command-line tool audits séance session logs to detect fraudulent spiritual manifestations using hydrostatic and spectral balance formulas.
+
+**Language:** PHP
+
+**Run:** php bin/ecto-ledger.php audit fixtures/sample_seance.json
+
+## Progress log
+
+- 2026-12-30 15:09 — feat: add core account and transaction models
+- 2026-12-30 17:42 — feat: implement Ledger container for session transaction aggregation
