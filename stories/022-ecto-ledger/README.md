@@ -9,3 +9,4 @@ Victorian mediums frequently falsified spirit manifestations, prompting psychica
 ## Progress log
 
 - 2026-12-30 15:09 — feat: add core account and transaction models
+- 2026-12-30 17:42 — feat: implement Ledger container for session transaction aggregation
