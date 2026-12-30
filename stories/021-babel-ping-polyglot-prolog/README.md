@@ -12,3 +12,4 @@ Prolog is challenged to model 'pings' exchanged between computers that each spea
 - 2026-12-29 22:44 — feat: add dialect translation rules for packet payloads
 - 2026-12-30 08:23 — feat: simulate dialogue with translation logs and dropped packets
 - 2026-12-30 10:50 — feat: add mediation via linguist node for indirect packet delivery
+- 2026-12-30 14:35 — feat: add diagnostics for communication results and delivery paths
