@@ -3,7 +3,8 @@
     packet/3,
     understands/2,
     sample_nodes/1,
-    sample_packets/1
+    sample_packets/1,
+    linguist_node/1
 ]).
 
 % node(Name, [Dialect])
@@ -20,6 +21,10 @@ understands(Node, Dialect) :-
     node(Node, Dialects),
     member(Dialect, Dialects).
 
+% linguist_node(-NodeName)
+% Returns the name of the linguist node.
+linguist_node(linguist).
+
 % --- Sample Data for Development & Testing ---
 
 % sample_nodes(-List)
@@ -27,7 +32,8 @@ understands(Node, Dialect) :-
 sample_nodes([
     node(alice, [ping_en]),
     node(bob, [ping_es]),
-    node(charlie, [ping_fr, ping_en])
+    node(charlie, [ping_fr, ping_en]),
+    node(linguist, [ping_en, ping_es, ping_fr])
 ]).
 
 % sample_packets(-List)
