@@ -12,3 +12,4 @@ Victorian mediums frequently falsified spirit manifestations, prompting psychica
 - 2026-12-30 17:42 — feat: implement Ledger container for session transaction aggregation
 - 2026-12-30 20:35 — feat: add ectoplasm mass conservation rules engine
 - 2026-12-31 11:09 — feat: add HumidityDisplacementRule for ambient moisture mass tracking
+- 2026-12-31 12:21 — feat: parse seance JSON into ledger transactions
