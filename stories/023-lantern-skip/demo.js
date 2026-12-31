@@ -26,3 +26,8 @@ for (let lane = 0; lane < list.maxLevel; lane += 1) {
   }
   console.log(`lane ${lane}: ${ids.length === 0 ? "(empty)" : ids.join(" -> ")}`);
 }
+
+const hit = list.find(20);
+const miss = list.find(40);
+console.log(hit === null ? "find 20: miss" : `find 20: hit id=${hit.id} flicker=${hit.flicker}`);
+console.log(miss === null ? "find 40: miss" : `find 40: hit id=${miss.id} flicker=${miss.flicker}`);

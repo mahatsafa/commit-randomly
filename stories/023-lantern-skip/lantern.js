@@ -37,6 +37,26 @@ class SkipList {
 
     return node;
   }
+
+  find(id) {
+    let current = this.head;
+
+    for (let level = this.maxLevel - 1; level >= 0; level -= 1) {
+      while (true) {
+        const next = current.forward[level];
+        if (next === null || next.id === id || next.id > id) {
+          break;
+        }
+        current = next;
+      }
+    }
+
+    const candidate = current.forward[0];
+    if (candidate !== null && candidate.id === id) {
+      return candidate;
+    }
+    return null;
+  }
 }
 
 module.exports = { SkipNode, SkipList };
