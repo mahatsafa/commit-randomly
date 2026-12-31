@@ -1,0 +1,45 @@
+{
+  "session_id": "sitting-1894-0712-a",
+  "medium_name": "Miss Isolde Vane",
+  "location": "Blackwood parlour",
+  "accounts": [
+    {
+      "id": "medium-vane",
+      "name": "Isolde Vane (body)",
+      "type": "physical_medium",
+      "opening_grams": 0
+    },
+    {
+      "id": "residue-cabinet",
+      "name": "Cabinet residue tray",
+      "type": "ectoplasm_residue",
+      "opening_grams": 0
+    },
+    {
+      "id": "room-humidity",
+      "name": "Parlour ambient moisture",
+      "type": "ambient_humidity",
+      "opening_grams": 0
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-0712-1",
+      "timestamp": "1894-07-12T21:40:00+00:00",
+      "description": "Gauze exudate weighed against medium mass loss",
+      "entries": [
+        {"account_id": "medium-vane", "side": "debit", "amount_grams": 6.0},
+        {"account_id": "residue-cabinet", "side": "credit", "amount_grams": 6.0}
+      ]
+    },
+    {
+      "id": "tx-0712-2",
+      "timestamp": "1894-07-12T21:58:00+00:00",
+      "description": "Second weighing after the cabinet was reopened",
+      "entries": [
+        {"account_id": "medium-vane", "side": "debit", "amount_grams": 5.5},
+        {"account_id": "residue-cabinet", "side": "credit", "amount_grams": 5.5}
+      ]
+    }
+  ]
+}
