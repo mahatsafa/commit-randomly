@@ -1,0 +1,11 @@
+# Lantern Skip
+
+A night watch on a made-up breakwater keeps one slip per lantern and hates rewriting the whole ledger after every wick trim. The watch builds a skip list from scratch whose express-lane height comes from how many times a lantern flickered, not from a coin toss. One small module replays an evening of inserts, lookups, and a single burned-out removal.
+
+**Language:** JavaScript
+
+**Run:** node demo.js
+
+## Progress log
+
+- 2026-12-31 17:00 — feat: add skip list with a level-4 head sentinel
