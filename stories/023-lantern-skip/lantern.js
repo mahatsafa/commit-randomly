@@ -57,6 +57,34 @@ class SkipList {
     }
     return null;
   }
+
+  remove(id) {
+    const update = new Array(this.maxLevel);
+    let current = this.head;
+
+    for (let level = this.maxLevel - 1; level >= 0; level -= 1) {
+      while (
+        current.forward[level] !== null &&
+        current.forward[level].id < id
+      ) {
+        current = current.forward[level];
+      }
+      update[level] = current;
+    }
+
+    const target = current.forward[0];
+    if (target === null || target.id !== id) {
+      return false;
+    }
+
+    for (let level = 0; level < target.forward.length; level += 1) {
+      if (update[level].forward[level] === target) {
+        update[level].forward[level] = target.forward[level];
+      }
+    }
+
+    return true;
+  }
 }
 
 module.exports = { SkipNode, SkipList };

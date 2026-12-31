@@ -20,3 +20,4 @@
 - [Bonsai Balance: Micro Transaction Bonsai Growth Tracker](020-bonsai-balance-micro-bonsai-crystal/) — Crystal, finished 2026-12-29
 - [Babel Ping: Polyglot Packet Playground in Prolog](021-babel-ping-polyglot-prolog/) — Prolog, finished 2026-12-30
 - [EctoLedger: Victorian Seance Balance Sheet](022-ecto-ledger/) — PHP, finished 2026-12-31
+- [Lantern Skip](023-lantern-skip/) — JavaScript, finished 2026-12-31
