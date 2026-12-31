@@ -13,3 +13,4 @@ Victorian mediums frequently falsified spirit manifestations, prompting psychica
 - 2026-12-30 20:35 — feat: add ectoplasm mass conservation rules engine
 - 2026-12-31 11:09 — feat: add HumidityDisplacementRule for ambient moisture mass tracking
 - 2026-12-31 12:21 — feat: parse seance JSON into ledger transactions
+- 2026-12-31 14:34 — feat: add ecto-ledger CLI fraud warning report
