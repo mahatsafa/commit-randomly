@@ -11,3 +11,4 @@ Victorian mediums frequently falsified spirit manifestations, prompting psychica
 - 2026-12-30 15:09 — feat: add core account and transaction models
 - 2026-12-30 17:42 — feat: implement Ledger container for session transaction aggregation
 - 2026-12-30 20:35 — feat: add ectoplasm mass conservation rules engine
+- 2026-12-31 11:09 — feat: add HumidityDisplacementRule for ambient moisture mass tracking
