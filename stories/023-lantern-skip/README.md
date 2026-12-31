@@ -9,3 +9,4 @@ A night watch on a made-up breakwater keeps one slip per lantern and hates rewri
 ## Progress log
 
 - 2026-12-31 17:00 — feat: add skip list with a level-4 head sentinel
+- 2026-12-31 18:18 — feat: insert lanterns by flicker-derived lane height
