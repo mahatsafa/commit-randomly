@@ -1,0 +1,11 @@
+# Photosynthetic Cellular Automaton
+
+Explore a cellular automaton where each cell is a plant with energy influenced by dynamic sunlight. Environmental events like clouds and seasons affect the grid, challenging users to balance light for optimal plant growth. Each simulation step mirrors surprises from real-world biology, prompting novel strategies in an ever-changing digital biosphere.
+
+**Language:** Lua
+
+**Run:** lua photosynth.lua
+
+## Progress log
+
+- 2027-01-02 09:26 — feat: initialize grid and plant cell structure with energy values
