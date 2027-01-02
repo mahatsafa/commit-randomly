@@ -37,4 +37,46 @@ function Grid:eachCell(fn)
     end
 end
 
+-- Returns true if there is ANY neighbor (N/S/E/W) plant with energy > 0
+local function has_neighboring_plant(self, x, y)
+    local deltas = {
+        {0, -1}, -- N
+        {0, 1},  -- S
+        {-1, 0}, -- W
+        {1, 0}   -- E
+    }
+    for _, d in ipairs(deltas) do
+        local nx, ny = x + d[1], y + d[2]
+        local ncell = self:get(nx, ny)
+        if ncell and ncell.energy > 0 then
+            return true
+        end
+    end
+    return false
+end
+
+-- Plants gain 1 energy if NOT shadowed (i.e., no adjacent plant)
+function Grid:update_energy()
+    -- Use a copy to store new energies to make update synchronous
+    local new_cells = {}
+    for y = 1, self.height do
+        new_cells[y] = {}
+        for x = 1, self.width do
+            local cell = self:get(x, y)
+            local shadowed = has_neighboring_plant(self, x, y)
+            local new_energy = cell.energy
+            if not shadowed then
+                new_energy = new_energy + 1
+            end
+            new_cells[y][x] = { energy = new_energy }
+        end
+    end
+    -- Copy new_cells to self.cells
+    for y = 1, self.height do
+        for x = 1, self.width do
+            self.cells[y][x].energy = new_cells[y][x].energy
+        end
+    end
+end
+
 return Grid
