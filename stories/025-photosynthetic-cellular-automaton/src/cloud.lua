@@ -10,7 +10,10 @@ function Cloud.new(width, height)
     return self
 end
 
-function Cloud:update()
+function Cloud:update(density)
+    if density then
+        self.density = density
+    end
     self.active_clouds = {}
     for y = 1, self.height do
         for x = 1, self.width do

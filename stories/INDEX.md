@@ -21,3 +21,4 @@
 - [Babel Ping: Polyglot Packet Playground in Prolog](021-babel-ping-polyglot-prolog/) — Prolog, finished 2026-12-30
 - [EctoLedger: Victorian Seance Balance Sheet](022-ecto-ledger/) — PHP, finished 2026-12-31
 - [Lantern Skip](023-lantern-skip/) — JavaScript, finished 2026-12-31
+- [Photosynthetic Cellular Automaton](025-photosynthetic-cellular-automaton/) — Lua, finished 2027-01-02
