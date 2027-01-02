@@ -10,3 +10,4 @@ Explore a cellular automaton where each cell is a plant with energy influenced b
 
 - 2027-01-02 09:26 — feat: initialize grid and plant cell structure with energy values
 - 2027-01-02 10:05 — feat: implement basic plant energy gain based on neighbor shadowing
+- 2027-01-02 10:52 — feat: add moving sun with sunlight direction to grid state

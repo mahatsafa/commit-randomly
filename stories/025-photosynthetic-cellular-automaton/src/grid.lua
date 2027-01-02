@@ -56,7 +56,8 @@ local function has_neighboring_plant(self, x, y)
 end
 
 -- Plants gain 1 energy if NOT shadowed (i.e., no adjacent plant)
-function Grid:update_energy()
+-- Now accepts sun (for future sunlight logic)
+function Grid:update_energy(sun)
     -- Use a copy to store new energies to make update synchronous
     local new_cells = {}
     for y = 1, self.height do

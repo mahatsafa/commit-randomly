@@ -1,9 +1,11 @@
 local Grid = require("src.grid")
+local Sun = require("src.sun")
 
 local WIDTH = 10
 local HEIGHT = 10
 
-local function draw_grid(grid)
+local function draw_grid(grid, sun)
+    print("Sun direction: " .. sun:direction())
     for y = 1, grid.height do
         local row = {}
         for x = 1, grid.width do
@@ -19,18 +21,20 @@ local function draw_grid(grid)
     end
 end
 
-local function step(grid)
-    grid:update_energy()
+local function step(grid, sun)
+    sun:advance()
+    grid:update_energy(sun)
 end
 
 local function main()
     math.randomseed(os.time())
     local grid = Grid.new(WIDTH, HEIGHT)
+    local sun = Sun.new()
     print("Photosynthetic Cellular Automaton - Plant Grid")
-    draw_grid(grid)
+    draw_grid(grid, sun)
     print("\nStep 1: Plant energy update (basic rules)...\n")
-    step(grid)
-    draw_grid(grid)
+    step(grid, sun)
+    draw_grid(grid, sun)
     -- Will run sim loop next step
 end
 
