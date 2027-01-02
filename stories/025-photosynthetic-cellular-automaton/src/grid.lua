@@ -9,7 +9,6 @@ function Grid.new(width, height)
     for y = 1, height do
         self.cells[y] = {}
         for x = 1, width do
-            -- Each cell: { energy = integer }
             self.cells[y][x] = { energy = math.random(2, 5) }
         end
     end
@@ -37,15 +36,16 @@ function Grid:eachCell(fn)
     end
 end
 
--- Returns true if cell at (x, y) is shadowed from sun's direction
-local function is_shadowed_from_sun(self, x, y, sun)
+local function is_shadowed(self, x, y, sun, cloud)
+    if cloud and cloud:is_cloud_at(x, y) then
+        return true
+    end
+
     local dx, dy = sun:delta()
-    -- Look "up" the sun vector: step from (x, y) towards sun,
-    -- checking each cell until grid edge. If any plant (energy > 0) blocks, shadowed.
     local cx, cy = x - dx, y - dy
     while cx >= 1 and cx <= self.width and cy >= 1 and cy <= self.height do
         local c = self:get(cx, cy)
-        if c and c.energy > 0 then
+        if (c and c.energy > 0) or (cloud and cloud:is_cloud_at(cx, cy)) then
             return true
         end
         cx = cx - dx
@@ -54,14 +54,13 @@ local function is_shadowed_from_sun(self, x, y, sun)
     return false
 end
 
--- Plants gain 1 energy if NOT shadowed from sun; else, no gain.
-function Grid:update_energy(sun)
+function Grid:update_energy(sun, cloud)
     local new_cells = {}
     for y = 1, self.height do
         new_cells[y] = {}
         for x = 1, self.width do
             local cell = self:get(x, y)
-            local shadowed = is_shadowed_from_sun(self, x, y, sun)
+            local shadowed = is_shadowed(self, x, y, sun, cloud)
             local new_energy = cell.energy
             if not shadowed then
                 new_energy = new_energy + 1
