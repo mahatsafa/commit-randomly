@@ -19,10 +19,17 @@ local function draw_grid(grid)
     end
 end
 
+local function step(grid)
+    grid:update_energy()
+end
+
 local function main()
     math.randomseed(os.time())
     local grid = Grid.new(WIDTH, HEIGHT)
     print("Photosynthetic Cellular Automaton - Plant Grid")
+    draw_grid(grid)
+    print("\nStep 1: Plant energy update (basic rules)...\n")
+    step(grid)
     draw_grid(grid)
     -- Will run sim loop next step
 end
