@@ -37,34 +37,31 @@ function Grid:eachCell(fn)
     end
 end
 
--- Returns true if there is ANY neighbor (N/S/E/W) plant with energy > 0
-local function has_neighboring_plant(self, x, y)
-    local deltas = {
-        {0, -1}, -- N
-        {0, 1},  -- S
-        {-1, 0}, -- W
-        {1, 0}   -- E
-    }
-    for _, d in ipairs(deltas) do
-        local nx, ny = x + d[1], y + d[2]
-        local ncell = self:get(nx, ny)
-        if ncell and ncell.energy > 0 then
+-- Returns true if cell at (x, y) is shadowed from sun's direction
+local function is_shadowed_from_sun(self, x, y, sun)
+    local dx, dy = sun:delta()
+    -- Look "up" the sun vector: step from (x, y) towards sun,
+    -- checking each cell until grid edge. If any plant (energy > 0) blocks, shadowed.
+    local cx, cy = x - dx, y - dy
+    while cx >= 1 and cx <= self.width and cy >= 1 and cy <= self.height do
+        local c = self:get(cx, cy)
+        if c and c.energy > 0 then
             return true
         end
+        cx = cx - dx
+        cy = cy - dy
     end
     return false
 end
 
--- Plants gain 1 energy if NOT shadowed (i.e., no adjacent plant)
--- Now accepts sun (for future sunlight logic)
+-- Plants gain 1 energy if NOT shadowed from sun; else, no gain.
 function Grid:update_energy(sun)
-    -- Use a copy to store new energies to make update synchronous
     local new_cells = {}
     for y = 1, self.height do
         new_cells[y] = {}
         for x = 1, self.width do
             local cell = self:get(x, y)
-            local shadowed = has_neighboring_plant(self, x, y)
+            local shadowed = is_shadowed_from_sun(self, x, y, sun)
             local new_energy = cell.energy
             if not shadowed then
                 new_energy = new_energy + 1
@@ -72,7 +69,6 @@ function Grid:update_energy(sun)
             new_cells[y][x] = { energy = new_energy }
         end
     end
-    -- Copy new_cells to self.cells
     for y = 1, self.height do
         for x = 1, self.width do
             self.cells[y][x].energy = new_cells[y][x].energy
